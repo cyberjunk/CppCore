@@ -2718,8 +2718,18 @@ namespace CppCore
    INLINE static void umul(const UINT1& a, const UINT2& b, UINT3& r)
    {
       static_assert(sizeof(UINT1) != 0 && sizeof(UINT2) != 0 && sizeof(UINT3) != 0);
-      if      constexpr (sizeof(UINT1) < sizeof(size_t)) { CppCore::umul((size_t)a, b, r); }
-      else if constexpr (sizeof(UINT2) < sizeof(size_t)) { CppCore::umul(a, (size_t)b, r); }
+      if constexpr (sizeof(UINT1) < sizeof(size_t))
+      {
+         size_t t = 0;
+         CppCore::clone(*(UINT1*)&t, a);
+         CppCore::umul(t, b, r);
+      }
+      else if constexpr (sizeof(UINT2) < sizeof(size_t))
+      {
+         size_t t = 0;
+         CppCore::clone(*(UINT2*)&t, b);
+         CppCore::umul(a, t, r);
+      }
       else if constexpr (sizeof(UINT3) < sizeof(size_t)) 
       { 
          size_t t; 
@@ -4205,7 +4215,8 @@ namespace CppCore
                CppCore::usquaremod(r, m, r, mem);
          const uint32_t N = MIN(K, NUMBITS-pos);
          const uint32_t CHUNK = CppCore::getbits32(b, pos, N);
-         CppCore::umulmod(r, powers[CHUNK], m, r, mem);
+         if (CHUNK)
+            CppCore::umulmod(r, powers[CHUNK], m, r, mem);
       }
    }
 
