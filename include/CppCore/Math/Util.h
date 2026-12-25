@@ -3617,7 +3617,7 @@ namespace CppCore
             auto* vn = vno;
             const auto UNJN  = unpj[n];
             const auto UNJN2 = unpj[n-2];
-            uint64_t kl, kh, ql, qh, pl, ph;
+            uint64_t k, kl, kh, ql, qh, pl, ph;
             uint64_t rhat;
             uint8_t  c;
             if (VNN1 <= UNJN) {
@@ -3638,19 +3638,19 @@ namespace CppCore
                CppCore::usub128(ql, qh, 1ULL, 0ULL, ql, qh);
                CppCore::addcarry64(rhat, VNN1, rhat, c);
             } while (c == 0);
-            CppCore::umul128(ql, *vn, kl, ph);
-            CppCore::usub128(*unpj, 0ULL, kl, 0ULL, *unpj, kh);
-            CppCore::usub128(ph, 0ULL, kh, 0ULL-(kh>>63), kl, kh);
-            vn++; unpj++;
+            k = 0ULL;
             do {
                CppCore::umul128(ql, *vn, pl, ph);
-               CppCore::uadd128(kl, kh, pl, 0ULL, kl, kh);
-               CppCore::usub128(*unpj, 0ULL, kl, kh, *unpj, kh);
-               CppCore::usub128(ph, 0ULL, kh, 0ULL-(kh>>63), kl, kh);
+               c = 0;
+               CppCore::addcarry64(pl, k, pl, c);
+               CppCore::addcarry64(ph, 0ULL, ph, c);
+               c = 0;
+               CppCore::subborrow64(*unpj, pl, *unpj, c);
+               CppCore::addcarry64(ph, 0ULL, k, c);
                vn++; unpj++;
             } while (vn < vne);
-            CppCore::usub128(*unpj, 0ULL, kl, kh, kl, kh);
-            if (kh >> 63) {
+            kl = UNJN - k;
+            if (UNJN < k) {
                vn = vno; 
                unpj = unpjo; 
                c = 0;
@@ -3731,7 +3731,7 @@ namespace CppCore
             auto* vn = vno;
             const auto UNJN = unpj[n];
             const auto UNJN2 = unpj[n-2];
-            uint32_t kl, kh, ql, qh, pl, ph;
+            uint32_t k, kl, kh, ql, qh, pl, ph;
             uint32_t rhat;
             uint8_t  c;
             if (VNN1 <= UNJN) {
@@ -3752,19 +3752,19 @@ namespace CppCore
                CppCore::usub64(ql, qh, 1U, 0U, ql, qh);
                CppCore::addcarry32(rhat, VNN1, rhat, c);
             } while (c == 0);
-            CppCore::umul64(ql, *vn, kl, ph);
-            CppCore::usub64(*unpj, 0U, kl, 0U, *unpj, kh);
-            CppCore::usub64(ph, 0U, kh, 0U-(kh>>31), kl, kh);
-            vn++; unpj++;
+            k = 0U;
             do {
                CppCore::umul64(ql, *vn, pl, ph);
-               CppCore::uadd64(kl, kh, pl, 0U, kl, kh);
-               CppCore::usub64(*unpj, 0U, kl, kh, *unpj, kh);
-               CppCore::usub64(ph, 0U, kh, 0U-(kh>>31), kl, kh);
+               c = 0;
+               CppCore::addcarry32(pl, k, pl, c);
+               CppCore::addcarry32(ph, 0U, ph, c);
+               c = 0;
+               CppCore::subborrow32(*unpj, pl, *unpj, c);
+               CppCore::addcarry32(ph, 0U, k, c);
                vn++; unpj++;
             } while (vn < vne);
-            CppCore::usub64(*unpj, 0U, kl, kh, kl, kh);
-            if (kh >> 31) {
+            kl = UNJN - k;
+            if (UNJN < k) {
                vn = vno; 
                unpj = unpjo; 
                c = 0;
