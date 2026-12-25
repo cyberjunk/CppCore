@@ -3649,7 +3649,6 @@ namespace CppCore
                CppCore::addcarry64(ph, 0ULL, k, c);
                vn++; unpj++;
             } while (vn < vne);
-            kl = UNJN - k;
             if (UNJN < k) {
                vn = vno; 
                unpj = unpjo; 
@@ -3658,10 +3657,8 @@ namespace CppCore
                   CppCore::addcarry64(*unpj, *vn, *unpj, c);
                   vn++;  unpj++;
                } while (vn < vne);
-               CppCore::addcarry64(kl, 0ULL, *unpj, c);
             }
-            else
-               *unpj = kl;
+            *unpj = 0ULL;
          }
          if (S) { CppCore::shr64x(unp, rp, n, S); }
          else {
@@ -3763,7 +3760,6 @@ namespace CppCore
                CppCore::addcarry32(ph, 0U, k, c);
                vn++; unpj++;
             } while (vn < vne);
-            kl = UNJN - k;
             if (UNJN < k) {
                vn = vno; 
                unpj = unpjo; 
@@ -3772,10 +3768,8 @@ namespace CppCore
                   CppCore::addcarry32(*unpj, *vn, *unpj, c);
                   vn++;  unpj++;
                } while (vn < vne);
-               CppCore::addcarry32(kl, 0U, *unpj, c);
             }
-            else
-               *unpj = kl;
+            *unpj = 0U;
          }
          if (S) { CppCore::shr32x(unp, rp, n, S); }
          else {
