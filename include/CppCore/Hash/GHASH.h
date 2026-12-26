@@ -83,7 +83,7 @@ namespace CppCore
          mKey.u32[1] = s1;
          mKey.u32[2] = s2;
          mKey.u32[3] = s3;
-         mState = {};
+         CppCore::clear(mState);
          mBlockSize = 0;
          mTotalSize = 0;
       }
