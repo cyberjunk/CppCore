@@ -2752,6 +2752,10 @@ namespace CppCore
          CppCore::umul(a, b, t);
          CppCore::clone(r, t.v);
       }
+      else if constexpr (sizeof(UINT1) < sizeof(UINT2))
+      {
+         CppCore::umul(b, a, r);
+      }
    #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) == 16 && sizeof(UINT2) == 16 && sizeof(UINT3) == 16)
       {
@@ -2785,13 +2789,14 @@ namespace CppCore
          }
          if constexpr (NA < NR)
             *rp = k;
-         for (size_t j = 1; j < NB; j++)
+         for (size_t j = 1; j < MIN(NB, NR); j++)
          {
+            const size_t n = MIN(NA, NR-j);
             k  = 0ULL;
             bj = *bp++;
             ap = (uint64_t*)&a;
             rp = &((uint64_t*)&r)[j];
-            for (size_t i = 0; i < NA && i+j < NR; i++, ap++, rp++)
+            for (size_t i = 0; i < n; i++, ap++, rp++)
             {
                CppCore::umul128(*ap, bj, tl, th);    // mulx
                c = 0;
@@ -2831,13 +2836,14 @@ namespace CppCore
          }
          if constexpr (NA < NR)
             *rp = k;
-         for (size_t j = 1; j < NB; j++)
+         for (size_t j = 1; j < MIN(NB, NR); j++)
          {
+            const size_t n = MIN(NA, NR-j);
             k  = 0U;
             bj = *bp++;
             ap = (uint32_t*)&a;
             rp = &((uint32_t*)&r)[j];
-            for (size_t i = 0; i < NA && i+j < NR; i++, ap++, rp++)
+            for (size_t i = 0; i < n; i++, ap++, rp++)
             {
                CppCore::umul64(*ap, bj, tl, th);
                c = 0;
