@@ -4194,7 +4194,7 @@ namespace CppCore
       constexpr auto NUMBITS = sizeof(UINT2)*8U;
       const auto LZB = CppCore::lzcnt(b);
       if (LZB == NUMBITS) CPPCORE_UNLIKELY {
-         if (NUMBITS-CppCore::lzcnt(m) != 1U) CPPCORE_LIKELY
+         if (sizeof(UINT3)*8U-CppCore::lzcnt(m) != 1U) CPPCORE_LIKELY
             *(uint32_t*)&r = 1U;
          return;
       }
