@@ -1598,7 +1598,7 @@ namespace CppCore
       
       // start mantissa building by left-shifting the high bit out of x.
       // this removes it and creates a fixed offset to the hidden highbit position in IEEE-754.
-      uint64_t man = (x << (LZ + 1U));
+      uint64_t man = (x << LZ) << 1U;
 
       // save 12 lowbits we may lose when shifting mantissa in place in next step
       // the lowbit here is always 0 since it was always shifted in above
