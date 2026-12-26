@@ -383,7 +383,7 @@ namespace CppCore
    constexpr static INLINE uint32_t rdownptwo32(uint32_t v, uint32_t m)
    {
       // From Hacker's Delight
-      return v & -(int32_t)m;
+      return v & (0U - m);
    }
 
    /// <summary>
@@ -392,7 +392,7 @@ namespace CppCore
    constexpr static INLINE uint64_t rdownptwo64(uint64_t v, uint64_t m)
    {
       // From Hacker's Delight
-      return v & -(int64_t)m;
+      return v & (0ULL - m);
    }
 
    /// <summary>
@@ -1598,7 +1598,7 @@ namespace CppCore
       
       // start mantissa building by left-shifting the high bit out of x.
       // this removes it and creates a fixed offset to the hidden highbit position in IEEE-754.
-      uint64_t man = (x << (LZ + 1U));
+      uint64_t man = (x << LZ) << 1U;
 
       // save 12 lowbits we may lose when shifting mantissa in place in next step
       // the lowbit here is always 0 since it was always shifted in above
@@ -4356,8 +4356,8 @@ namespace CppCore
 
       else
       {
-         CppCore::clone(r, x);
          CppCore::clone(b, y);
+         CppCore::clone(r, x);
          while (!CppCore::testzero(b))
          {
             CppCore::umod(t, r, b);
