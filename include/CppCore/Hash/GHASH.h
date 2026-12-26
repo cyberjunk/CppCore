@@ -16,10 +16,11 @@ namespace CppCore
       using State = Block128;
       using Base::step;
       using Base::hash;
-      using Base::padZeros;
 
    protected:
       friend Base;
+
+      CPPCORE_ALIGN16 static constexpr const uint8_t PADDING[16] = {};
 
       // AES-128 encryption of zero under the zero key, in Block128::u32 order.
       static constexpr const uint32_t SEED1 = 0xD44BE966;
@@ -55,6 +56,11 @@ namespace CppCore
          }
          CppCore::storer64(&mState.u64[0], zhi);
          CppCore::storer64(&mState.u64[1], zlo);
+      }
+
+      INLINE size_t padSize() const
+      {
+         return mBlockSize ? Base::padSize(sizeof(mBlock), mBlockSize, 0) : 0;
       }
 
    public:
@@ -106,12 +112,7 @@ namespace CppCore
       /// </summary>
       INLINE void finishBlock()
       {
-         if (mBlockSize)
-         {
-            padZeros();
-            transform();
-            mBlockSize = 0;
-         }
+         step(PADDING, padSize());
       }
 
       /// <summary>

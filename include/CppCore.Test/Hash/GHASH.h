@@ -27,7 +27,6 @@ namespace CppCore { namespace Test { namespace Hash
          {
             hash.reset();
             hash.step(data, i);
-            hash.padZeros(); // Further input must still extend the same block.
             hash.step(data + i, sizeof(data) - i);
             hash.finish(digest);
             if (::memcmp(&digest, expected, 16))
@@ -37,6 +36,7 @@ namespace CppCore { namespace Test { namespace Hash
          // The field identity makes zero padding directly observable.
          hash.reset(0x80, 0, 0, 0);
          hash.step(data, 3);
+         hash.finishBlock();
          hash.finish(digest);
          const uint8_t padded[16] = {0x03,0x88,0xda};
          if (::memcmp(&digest, padded, 16))
