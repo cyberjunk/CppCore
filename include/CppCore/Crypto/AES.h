@@ -83,7 +83,7 @@ namespace CppCore
 
          Block128 h = {}, y = {}, ctr = {}, mask, lengths;
          aes.encryptECB(&y, &h, 1);
-         ::memcpy(ctr.u8, iv, 12);
+         Memory::copy(ctr.u8, iv, 12);
          ctr.u8[15] = 1;
          aes.encryptECB(&ctr, &mask, 1);
          ctr.u8[15] = 2;
@@ -113,7 +113,7 @@ namespace CppCore
                aes.encryptCTR(in, out, &ctr, len);
          }
          else
-            ::memcpy(tag, y.u8, 16);
+            Memory::singlecopy128(tag, y.u8);
          return true;
       }
 
