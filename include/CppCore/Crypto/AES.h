@@ -90,11 +90,11 @@ namespace CppCore
 
          GHASH hash(h.u32[0], h.u32[1], h.u32[2], h.u32[3]);
          hash.step(aad, aadlen);
-         hash.finishBlock();
+         hash.finish();
          if (!DECRYPT && len)
             aes.encryptCTR(in, out, &ctr, len);
          hash.step(DECRYPT ? in : out, len);
-         hash.finishBlock();
+         hash.finish();
          CppCore::storer64(&lengths.u64[0], (uint64_t)aadlen * 8);
          CppCore::storer64(&lengths.u64[1], (uint64_t)len * 8);
          hash.blockstep(&lengths, sizeof(lengths));

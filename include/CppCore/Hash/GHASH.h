@@ -110,7 +110,7 @@ namespace CppCore
       /// <summary>
       /// Zero-pads and processes a partial block at a GHASH field boundary.
       /// </summary>
-      INLINE void finishBlock()
+      INLINE void finish()
       {
          step(PADDING, padSize());
       }
@@ -120,7 +120,7 @@ namespace CppCore
       /// </summary>
       INLINE void finish(Digest& digest)
       {
-         finishBlock();
+         this->thiss().finish();
          digest = mState;
       }
 
@@ -129,7 +129,7 @@ namespace CppCore
       /// </summary>
       INLINE void finish(void* digest)
       {
-         finishBlock();
+         this->thiss().finish();
          Memory::singlecopy128<1,16>(digest, &mState);
       }
    };
