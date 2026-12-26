@@ -70,28 +70,17 @@ namespace CppCore
             *cout = *cenc ^ *cin;
       }
 
-   public:
       /// <summary>
-      /// Template Argument as Constant
+      /// One-shot GCM for both AES backends (NIST SP 800-38D).
       /// </summary>
-      static constexpr const uint32_t N = ROUNDS;
-   };
-
-   /// <summary>
-   /// One-shot GCM for both AES backends (NIST SP 800-38D).
-   /// </summary>
-   template<typename TAES>
-   class AESGCM
-   {
-      template<bool DECRYPT>
-      bool gcm(const void* in, void* out, const void* iv, size_t len,
+      template<bool DECRYPT, typename TAES>
+      static bool gcm(TAES& aes, const void* in, void* out, const void* iv, size_t len,
          const void* aad, size_t aadlen, const void* expected, void* tag)
       {
          // Starting at 2, CTR never carries into the nonce on a used block.
          if (len > 0xFFFFFFFEULL * 16 || aadlen > (UINT64_MAX >> 3))
             return false;
 
-         TAES& aes = static_cast<TAES&>(*this);
          Block128 h = {}, y = {}, ctr = {}, mask, lengths;
          aes.encryptECB(&y, &h, 1);
          ::memcpy(ctr.u8, iv, 12);
@@ -130,25 +119,9 @@ namespace CppCore
 
    public:
       /// <summary>
-      /// Encrypts len bytes in place or into a separate buffer. Never reuse a
-      /// 12-byte IV with the same key. Writes a separate 16-byte tag.
-      /// Returns false for lengths outside the GCM limits.
+      /// Template Argument as Constant
       /// </summary>
-      INLINE bool encryptGCM(const void* in, void* out, const void* iv, size_t len,
-         void* tag, const void* aad = nullptr, size_t aadlen = 0)
-      {
-         return gcm<false>(in, out, iv, len, aad, aadlen, nullptr, tag);
-      }
-
-      /// <summary>
-      /// Verifies the 16-byte tag with the 12-byte IV and optional AAD, then
-      /// decrypts len bytes. Returns false without changing out on failure.
-      /// </summary>
-      INLINE bool decryptGCM(const void* in, void* out, const void* iv, size_t len,
-         const void* tag, const void* aad = nullptr, size_t aadlen = 0)
-      {
-         return gcm<true>(in, out, iv, len, aad, aadlen, tag, nullptr);
-      }
+      static constexpr const uint32_t N = ROUNDS;
    };
 
    /////////////////////////////////////////////////////////////////////////////////////////////////
@@ -159,7 +132,7 @@ namespace CppCore
    /// AES Generic
    /// </summary>
    template<uint32_t N>
-   class AESg : public AES<N>, public AESGCM<AESg<N>>
+   class AESg : public AES<N>
    {
    protected:
       /// <summary>
@@ -655,6 +628,27 @@ namespace CppCore
       {
          encryptCTR(in, out, ivec, n);
       }
+
+      /// <summary>
+      /// Encrypts len bytes in place or into a separate buffer. Never reuse a
+      /// 12-byte IV with the same key. Writes a separate 16-byte tag.
+      /// Returns false for lengths outside the GCM limits.
+      /// </summary>
+      INLINE bool encryptGCM(const void* in, void* out, const void* iv, size_t len,
+         void* tag, const void* aad = nullptr, size_t aadlen = 0)
+      {
+         return this->template gcm<false>(*this, in, out, iv, len, aad, aadlen, nullptr, tag);
+      }
+
+      /// <summary>
+      /// Verifies the 16-byte tag with the 12-byte IV and optional AAD, then
+      /// decrypts len bytes. Returns false without changing out on failure.
+      /// </summary>
+      INLINE bool decryptGCM(const void* in, void* out, const void* iv, size_t len,
+         const void* tag, const void* aad = nullptr, size_t aadlen = 0)
+      {
+         return this->template gcm<true>(*this, in, out, iv, len, aad, aadlen, tag, nullptr);
+      }
    };
 
    /// <summary>
@@ -744,7 +738,7 @@ namespace CppCore
    /// AES-NI
    /// </summary>
    template<uint32_t N>
-   class AESs : public AES<N>, public AESGCM<AESs<N>>
+   class AESs : public AES<N>
    {
    protected:
       __m128i ek[N + 1U];
@@ -933,6 +927,27 @@ namespace CppCore
       INLINE void decryptCTR(const void* in, void* out, void* ivec, const size_t len)
       {
          encryptCTR<ALIGNED>(in, out, ivec, len);
+      }
+
+      /// <summary>
+      /// Encrypts len bytes in place or into a separate buffer. Never reuse a
+      /// 12-byte IV with the same key. Writes a separate 16-byte tag.
+      /// Returns false for lengths outside the GCM limits.
+      /// </summary>
+      INLINE bool encryptGCM(const void* in, void* out, const void* iv, size_t len,
+         void* tag, const void* aad = nullptr, size_t aadlen = 0)
+      {
+         return this->template gcm<false>(*this, in, out, iv, len, aad, aadlen, nullptr, tag);
+      }
+
+      /// <summary>
+      /// Verifies the 16-byte tag with the 12-byte IV and optional AAD, then
+      /// decrypts len bytes. Returns false without changing out on failure.
+      /// </summary>
+      INLINE bool decryptGCM(const void* in, void* out, const void* iv, size_t len,
+         const void* tag, const void* aad = nullptr, size_t aadlen = 0)
+      {
+         return this->template gcm<true>(*this, in, out, iv, len, aad, aadlen, tag, nullptr);
       }
    };
 
