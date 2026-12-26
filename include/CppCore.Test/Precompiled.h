@@ -11,6 +11,7 @@
 #include <CppCore.Test/Math/V2.h>
 #include <CppCore.Test/Math/V3.h>
 #include <CppCore.Test/Hash/CRC32.h>
+#include <CppCore.Test/Hash/GHASH.h>
 #include <CppCore.Test/Hash/MD5.h>
 #include <CppCore.Test/Hash/Murmur3.h>
 #include <CppCore.Test/Hash/SHA2.h>

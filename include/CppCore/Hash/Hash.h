@@ -94,7 +94,20 @@ namespace CppCore
          const size_t BSIZENOLEN = blocksize - lensize;
          return (usedsize < BSIZENOLEN) ?
             BSIZENOLEN - usedsize :
-            blocksize + BSIZENOLEN - usedsize;
+             blocksize + BSIZENOLEN - usedsize;
+      }
+
+      /// <summary>
+      /// Zeroes unused bytes in a partial block without processing it or changing sizes.
+      /// </summary>
+      INLINE void padZeros()
+      {
+         HASHER& h = thiss();
+         if (h.mBlockSize)
+         {
+            const size_t n = padSize(sizeof(h.mBlock), h.mBlockSize, 0);
+            ::memset(h.mBlock.u8 + h.mBlockSize, 0, n);
+         }
       }
 
    public:

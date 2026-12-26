@@ -36,6 +36,9 @@
     <ClInclude Include="..\..\include\CppCore.Test\Hash\CRC32.h">
       <Filter>Hash</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\include\CppCore.Test\Hash\GHASH.h">
+      <Filter>Hash</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\include\CppCore.Test\Hash\MD5.h">
       <Filter>Hash</Filter>
     </ClInclude>

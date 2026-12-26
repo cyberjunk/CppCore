@@ -15,6 +15,7 @@
 #include <CppCore/Math/V2.h>
 #include <CppCore/Math/V3.h>
 #include <CppCore/Hash/CRC32.h>
+#include <CppCore/Hash/GHASH.h>
 #include <CppCore/Hash/MD5.h>
 #include <CppCore/Hash/Murmur3.h>
 #include <CppCore/Hash/SHA2.h>

@@ -51,6 +51,7 @@
     <ClInclude Include="..\..\include\CppCore\FlexInt.h" />
     <ClInclude Include="..\..\include\CppCore\Hash\CRC32.h" />
     <ClInclude Include="..\..\include\CppCore\Hash\Hash.h" />
+    <ClInclude Include="..\..\include\CppCore\Hash\GHASH.h" />
     <ClInclude Include="..\..\include\CppCore\Hash\MD5.h" />
     <ClInclude Include="..\..\include\CppCore\Hash\Murmur3.h" />
     <ClInclude Include="..\..\include\CppCore\Hash\SHA2.h" />

@@ -950,6 +950,10 @@ namespace CppCore { namespace Test { namespace Math
 
       INLINE static bool upowmod32()
       {
+         struct alignas(size_t) { Padded<uint32_t> a, b; size_t p; } mem;
+         uint32_t mont;
+         CppCore::upowmod_mont(0xFFFFFFFEU, 0xFFFFFFFFU, 0xFFFFFFFFU, mont, mem);
+         if (mont != 0xFFFFFFFEU) return false;
          uint32_t r;
          uint32_t a;
 
@@ -973,6 +977,11 @@ namespace CppCore { namespace Test { namespace Math
 
       INLINE static bool upowmod64()
       {
+         struct { Padded<uint64_t> a, b; size_t p; } mem;
+         uint64_t mont;
+         const uint64_t maxval = UINT64_MAX;
+         CppCore::upowmod_mont(maxval-1, maxval, maxval, mont, mem);
+         if (mont != maxval-1) return false;
          uint64_t r;
          uint64_t a;
 
@@ -997,15 +1006,24 @@ namespace CppCore { namespace Test { namespace Math
       template<size_t N64=2>
       INLINE static bool upowmod()
       {
+         struct { Padded<uint64_t[N64]> a, b; size_t p; } mem;
          uint64_t a1[N64]; uint64_t b1[N64]; uint64_t m1[N64]; uint64_t r1[N64];
          uint64_t a2[N64]; uint64_t b2[N64]; uint64_t m2[N64]; uint64_t r2[N64];
          CppCore::Random::Default64 prng;
          for (size_t i = 0; i < 100; i++) {
             prng.fill(a1); CppCore::clone(a2, a1);
-            prng.fill(b1); CppCore::clone(b2, b1);
-            prng.fill(m1); CppCore::clone(m2, m1);
+            prng.fill(b1);
+            prng.fill(m1);
+            if (i == 0) CppCore::clear(b1);
+            if (i == 1) { CppCore::clear(m1); m1[0] = 1; }
+            if (i == 2) { CppCore::clear(m1); m1[0] = 17; }
+            CppCore::clone(b2, b1);
+            CppCore::clone(m2, m1);
             CppCore::upowmod_single(a1, b1, m1, r1);
             CppCore::upowmod(a2, b2, m2, r2);
+            if (!CppCore::equal(r1, r2))
+               return false;
+            CppCore::upowmod_mont<decltype(a2), decltype(mem), 3U>(a2, b2, m2, r2, mem);
             if (!CppCore::equal(r1, r2))
                return false;
          }

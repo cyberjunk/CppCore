@@ -577,6 +577,11 @@ int main()
 #endif
 
    std::cout << "-------------------------------" << std::endl;
+   std::cout << "       CppCore::Hash::GHASH"     << std::endl;
+   std::cout << "-------------------------------" << std::endl;
+   TEST(CppCore::Test::Hash::GHASH::test1, "ghash: ", std::endl);
+
+   std::cout << "-------------------------------" << std::endl;
    std::cout << "       CppCore::Hash::MD5"       << std::endl;
    std::cout << "-------------------------------" << std::endl;
    TEST(CppCore::Test::Hash::MD5::test1, "test1: ", " ");
@@ -637,6 +642,7 @@ int main()
    TEST(CppCore::Test::Crypto::AES::ecb128<CppCore::AES128g>, "ecb128g: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::cbc128<CppCore::AES128g>, "cbc128g: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::ctr128<CppCore::AES128g>, "ctr128g: ", std::endl);
+   TEST(CppCore::Test::Crypto::AES::gcm<CppCore::AES128g>, "gcm128g: ", std::endl);
 
    std::cout << "-------------------------------" << std::endl;
    std::cout << "    CppCore::Crypto::AES192g   " << std::endl;
@@ -644,6 +650,7 @@ int main()
    TEST(CppCore::Test::Crypto::AES::ecb192<CppCore::AES192g>, "ecb192g: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::cbc192<CppCore::AES192g>, "cbc192g: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::ctr192<CppCore::AES192g>, "ctr192g: ", std::endl);
+   TEST(CppCore::Test::Crypto::AES::gcm<CppCore::AES192g>, "gcm192g: ", std::endl);
 
    std::cout << "-------------------------------" << std::endl;
    std::cout << "    CppCore::Crypto::AES256g   " << std::endl;
@@ -651,6 +658,7 @@ int main()
    TEST(CppCore::Test::Crypto::AES::ecb256<CppCore::AES256g>, "ecb256g: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::cbc256<CppCore::AES256g>, "cbc256g: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::ctr256<CppCore::AES256g>, "ctr256g: ", std::endl);
+   TEST(CppCore::Test::Crypto::AES::gcm<CppCore::AES256g>, "gcm256g: ", std::endl);
 
 #if defined(CPPCORE_CPUFEAT_AES) && defined(CPPCORE_CPUFEAT_SSE41)
    std::cout << "-------------------------------" << std::endl;
@@ -659,6 +667,7 @@ int main()
    TEST(CppCore::Test::Crypto::AES::ecb128<CppCore::AES128s>, "ecb128s: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::cbc128<CppCore::AES128s>, "cbc128s: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::ctr128<CppCore::AES128s>, "ctr128s: ", std::endl);
+   TEST(CppCore::Test::Crypto::AES::gcm<CppCore::AES128s>, "gcm128s: ", std::endl);
 
    std::cout << "-------------------------------" << std::endl;
    std::cout << "    CppCore::Crypto::AES192s   " << std::endl;
@@ -666,6 +675,7 @@ int main()
    TEST(CppCore::Test::Crypto::AES::ecb192<CppCore::AES192s>, "ecb192s: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::cbc192<CppCore::AES192s>, "cbc192s: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::ctr192<CppCore::AES192s>, "ctr192s: ", std::endl);
+   TEST(CppCore::Test::Crypto::AES::gcm<CppCore::AES192s>, "gcm192s: ", std::endl);
 
    std::cout << "-------------------------------" << std::endl;
    std::cout << "    CppCore::Crypto::AES256s   " << std::endl;
@@ -673,6 +683,7 @@ int main()
    TEST(CppCore::Test::Crypto::AES::ecb256<CppCore::AES256s>, "ecb256s: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::cbc256<CppCore::AES256s>, "cbc256s: ", std::endl);
    TEST(CppCore::Test::Crypto::AES::ctr256<CppCore::AES256s>, "ctr256s: ", std::endl);
+   TEST(CppCore::Test::Crypto::AES::gcm<CppCore::AES256s>, "gcm256s: ", std::endl);
 #endif
 
    std::cout << "-------------------------------" << std::endl;

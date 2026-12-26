@@ -4235,6 +4235,96 @@ namespace CppCore
       CppCore::upowmod<UINT, MEM, K>(a, b, m, r, mem);
    }
 
+   /// <summary>
+   /// a^b mod m using fixed windows and Montgomery reduction for odd m.
+   /// </summary>
+   template<typename UINT, typename MEM, uint32_t K = 4U>
+   INLINE static void upowmod_mont(const UINT& a, const UINT& b, const UINT& m, UINT& r, MEM& mem)
+   {
+      static_assert(K > 0 && K < 32 && sizeof(UINT) % 4 == 0);
+      static_assert(sizeof(MEM) >= 2 * sizeof(Padded<UINT>) + sizeof(size_t));
+      assert((&a != &r) && (&b != &r) && (&m != &r));
+      assert(!CppCore::testzero(m));
+      constexpr uint32_t NUMBITS = sizeof(UINT)*8U;
+      const uint32_t bits = NUMBITS - CppCore::lzcnt(b);
+      if (!bits || !CppCore::bittest(m, 0))
+         return CppCore::upowmod<UINT, MEM, K>(a, b, m, r, mem);
+
+      using WORD = std::conditional_t<sizeof(size_t) == 8 && sizeof(UINT) % 8 == 0, uint64_t, uint32_t>;
+      constexpr size_t N = sizeof(UINT) / sizeof(WORD);
+      const WORD* mp = (const WORD*)&m;
+      // Newton iteration doubles the precision of the inverse each step.
+      WORD inv = 1;
+      for (size_t i = 1; i < sizeof(WORD)*8; i *= 2)
+         inv *= 2U - mp[0]*inv;
+      inv = WORD(0) - inv;
+
+      struct UINTX2 { UINT lo; UINT hi; };
+      UINTX2& t = *(UINTX2*)&mem;
+      auto reduce = [&](UINT& out) {
+         // Cancel one low word per round, retaining the carry above the active window.
+         WORD* p = (WORD*)&t;
+         uint8_t extra = 0;
+         for (size_t i = 0; i < N; i++, p++) {
+            const WORD q = p[0]*inv;
+            WORD carry = 0;
+            for (size_t j = 0; j < N; j++) {
+               if constexpr (sizeof(WORD) == 8) {
+                  uint64_t lo, hi;
+                  CppCore::umul128(q, mp[j], lo, hi);
+                  uint8_t c = 0;
+                  CppCore::addcarry64(lo, p[j], lo, c);
+                  hi += c;
+                  c = 0;
+                  CppCore::addcarry64(lo, carry, lo, c);
+                  p[j] = lo;
+                  carry = hi + c;
+               }
+               else {
+                  const uint64_t sum = (uint64_t)q*mp[j] + p[j] + carry;
+                  p[j] = (uint32_t)sum;
+                  carry = sum >> 32;
+               }
+            }
+            CppCore::addcarry(p[N], carry, p[N], extra);
+         }
+         // The quotient is below 2*m, including the possible bit above R.
+         uint8_t borrow = 0;
+         CppCore::subborrow(t.hi, m, out, borrow);
+         if (borrow && !extra)
+            CppCore::clone(out, t.hi);
+      };
+
+      // Convert a to a*R mod m, R = 2^NUMBITS. Keep all powers in this domain.
+      constexpr size_t TABLE_SIZE = 1U << K;
+      CPPCORE_ALIGN_OPTIM(UINT) powers[TABLE_SIZE];
+      CppCore::clear(t.lo);
+      CppCore::clone(t.hi, a);
+      CppCore::umod(powers[1], t, m, mem);
+      for (size_t i = 2; i < TABLE_SIZE; i++) {
+         CppCore::umul(powers[i-1], powers[1], t);
+         reduce(powers[i]);
+      }
+
+      uint32_t pos = ((bits - 1U) / K) * K;
+      CppCore::clone(r, powers[CppCore::getbits32(b, pos, bits - pos)]);
+      while (pos) {
+         pos -= K;
+         for (uint32_t i = 0; i < K; i++) {
+            CppCore::usquare(r, t);
+            reduce(r);
+         }
+         const uint32_t chunk = CppCore::getbits32(b, pos, K);
+         if (chunk) {
+            CppCore::umul(r, powers[chunk], t);
+            reduce(r);
+         }
+      }
+      CppCore::clone(t.lo, r);
+      CppCore::clear(t.hi);
+      reduce(r);
+   }
+
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
    // MERSENNE NUMBERS (2^i)-1
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

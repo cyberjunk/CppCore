@@ -73,6 +73,9 @@
     <ClInclude Include="..\..\include\CppCore\Hash\Murmur3.h">
       <Filter>Hash</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\include\CppCore\Hash\GHASH.h">
+      <Filter>Hash</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\include\CppCore\Hash\MD5.h">
       <Filter>Hash</Filter>
     </ClInclude>

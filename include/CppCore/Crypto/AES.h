@@ -2,6 +2,7 @@
 
 #include <CppCore/Root.h>
 #include <CppCore/Block.h>
+#include <CppCore/Hash/GHASH.h>
 #include <CppCore/Math/Util.h>
 
 #define CPPCORE_AES_ROUNDS_128  10
@@ -76,6 +77,80 @@ namespace CppCore
       static constexpr const uint32_t N = ROUNDS;
    };
 
+   /// <summary>
+   /// One-shot GCM for both AES backends (NIST SP 800-38D).
+   /// </summary>
+   template<typename TAES>
+   class AESGCM
+   {
+      template<bool DECRYPT>
+      bool gcm(const void* in, void* out, const void* iv, size_t len,
+         const void* aad, size_t aadlen, const void* expected, void* tag)
+      {
+         // Starting at 2, CTR never carries into the nonce on a used block.
+         if (len > 0xFFFFFFFEULL * 16 || aadlen > (UINT64_MAX >> 3))
+            return false;
+
+         TAES& aes = static_cast<TAES&>(*this);
+         Block128 h = {}, y = {}, ctr = {}, mask, lengths;
+         aes.encryptECB(&y, &h, 1);
+         ::memcpy(ctr.u8, iv, 12);
+         ctr.u8[15] = 1;
+         aes.encryptECB(&ctr, &mask, 1);
+         ctr.u8[15] = 2;
+
+         GHASH hash(h.u32[0], h.u32[1], h.u32[2], h.u32[3]);
+         hash.step(aad, aadlen);
+         hash.finishBlock();
+         if (!DECRYPT && len)
+            aes.encryptCTR(in, out, &ctr, len);
+         hash.step(DECRYPT ? in : out, len);
+         hash.finishBlock();
+         CppCore::storer64(&lengths.u64[0], (uint64_t)aadlen * 8);
+         CppCore::storer64(&lengths.u64[1], (uint64_t)len * 8);
+         hash.blockstep(&lengths, sizeof(lengths));
+         hash.finish(y);
+         CppCore::xor_(y, mask, y);
+
+         if (DECRYPT)
+         {
+            // Compare every byte before releasing any plaintext.
+            volatile uint8_t diff = 0;
+            for (size_t i = 0; i < 16; i++)
+               diff = diff | (y.u8[i] ^ ((const uint8_t*)expected)[i]);
+            if (diff)
+               return false;
+            if (len)
+               aes.encryptCTR(in, out, &ctr, len);
+         }
+         else
+            ::memcpy(tag, y.u8, 16);
+         return true;
+      }
+
+   public:
+      /// <summary>
+      /// Encrypts len bytes in place or into a separate buffer. Never reuse a
+      /// 12-byte IV with the same key. Writes a separate 16-byte tag.
+      /// Returns false for lengths outside the GCM limits.
+      /// </summary>
+      INLINE bool encryptGCM(const void* in, void* out, const void* iv, size_t len,
+         void* tag, const void* aad = nullptr, size_t aadlen = 0)
+      {
+         return gcm<false>(in, out, iv, len, aad, aadlen, nullptr, tag);
+      }
+
+      /// <summary>
+      /// Verifies the 16-byte tag with the 12-byte IV and optional AAD, then
+      /// decrypts len bytes. Returns false without changing out on failure.
+      /// </summary>
+      INLINE bool decryptGCM(const void* in, void* out, const void* iv, size_t len,
+         const void* tag, const void* aad = nullptr, size_t aadlen = 0)
+      {
+         return gcm<true>(in, out, iv, len, aad, aadlen, tag, nullptr);
+      }
+   };
+
    /////////////////////////////////////////////////////////////////////////////////////////////////
    // GENERIC
    /////////////////////////////////////////////////////////////////////////////////////////////////
@@ -84,7 +159,7 @@ namespace CppCore
    /// AES Generic
    /// </summary>
    template<uint32_t N>
-   class AESg : public AES<N>
+   class AESg : public AES<N>, public AESGCM<AESg<N>>
    {
    protected:
       /// <summary>
@@ -669,7 +744,7 @@ namespace CppCore
    /// AES-NI
    /// </summary>
    template<uint32_t N>
-   class AESs : public AES<N>
+   class AESs : public AES<N>, public AESGCM<AESs<N>>
    {
    protected:
       __m128i ek[N + 1U];

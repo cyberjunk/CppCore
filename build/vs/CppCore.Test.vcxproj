@@ -39,6 +39,7 @@
     <ClInclude Include="..\..\include\CppCore.Test\Crypto\PBKDF2.h" />
     <ClInclude Include="..\..\include\CppCore.Test\Encoding.h" />
     <ClInclude Include="..\..\include\CppCore.Test\Hash\CRC32.h" />
+    <ClInclude Include="..\..\include\CppCore.Test\Hash\GHASH.h" />
     <ClInclude Include="..\..\include\CppCore.Test\Hash\MD5.h" />
     <ClInclude Include="..\..\include\CppCore.Test\Hash\Murmur3.h" />
     <ClInclude Include="..\..\include\CppCore.Test\Hash\SHA2.h" />
