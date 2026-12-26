@@ -999,15 +999,49 @@ namespace CppCore { namespace Test { namespace Math
       {
          uint64_t a1[N64]; uint64_t b1[N64]; uint64_t m1[N64]; uint64_t r1[N64];
          uint64_t a2[N64]; uint64_t b2[N64]; uint64_t m2[N64]; uint64_t r2[N64];
+         using UINT = uint64_t[N64];
+         UINT mod = { 1 }, base = { 3 };
+         CppCore::upowmod(base, 0U, mod, r2);
+         if (!CppCore::testzero(r2)) return false;
+         CppCore::upowmod(base, 15U, mod, r2);
+         if (!CppCore::testzero(r2)) return false;
+         mod[0] = 97;
+         base[N64-1] = 1;
+         CppCore::upowmod(base, 0U, mod, r2);
+         UINT one = { 1 };
+         if (!CppCore::equal(one, r2)) return false;
+         uint64_t narrow;
+         CppCore::upowmod(base, 0xF0FU, mod[0], narrow);
+         CppCore::upowmod_kary(base, 0xF0FU, mod, r1);
+         if (narrow != r1[0]) return false;
+
+         // (m-1)^2 exercises the final carry when m is just below R.
+         for (size_t i = 0; i < N64; i++) mod[i] = base[i] = UINT64_MAX;
+         base[0]--;
+         CppCore::upowmod(base, 2U, mod, r2);
+         if (!CppCore::equal(one, r2)) return false;
+         struct alignas(uint64_t) {
+            CppCore::Padded<UINT> a;
+            CppCore::Padded<UINT> b;
+            size_t p;
+         } mem;
          CppCore::Random::Default64 prng;
          for (size_t i = 0; i < 100; i++) {
             prng.fill(a1); CppCore::clone(a2, a1);
             prng.fill(b1); CppCore::clone(b2, b1);
-            prng.fill(m1); CppCore::clone(m2, m1);
+            prng.fill(m1);
+            m1[0] = (m1[0] & ~1ULL) | (i & 1U);
+            m1[N64-1] |= 1ULL;
+            CppCore::clone(m2, m1);
             CppCore::upowmod_single(a1, b1, m1, r1);
             CppCore::upowmod(a2, b2, m2, r2);
             if (!CppCore::equal(r1, r2))
                return false;
+            CppCore::upowmod_kary(a2, b2, m2, r2);
+            if (!CppCore::equal(r1, r2)) return false;
+            CppCore::upowmod_kary(3U, b2, m2, r1, mem);
+            CppCore::upowmod<uint32_t, UINT, UINT, decltype(mem), 3U>(3U, b2, m2, r2, mem);
+            if (!CppCore::equal(r1, r2)) return false;
          }
          return true;
       }

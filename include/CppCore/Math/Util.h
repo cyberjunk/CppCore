@@ -4181,7 +4181,7 @@ namespace CppCore
    /// a^b mod m
    /// </summary>
    template<typename UINT1, typename UINT2, typename UINT3, typename MEM, uint32_t K = 4U>
-   INLINE static void upowmod(const UINT1& a, const UINT2& b, const UINT3& m, UINT3& r, MEM& mem)
+   INLINE static void upowmod_kary(const UINT1& a, const UINT2& b, const UINT3& m, UINT3& r, MEM& mem)
    {
       static_assert(sizeof(UINT3) >= sizeof(uint32_t));
       static_assert(K >= 2);
@@ -4233,9 +4233,164 @@ namespace CppCore
       }
    }
 
+   template<typename UINT1, typename UINT2, typename UINT3, uint32_t K = 4U>
+   INLINE static void upowmod_kary(const UINT1& a, const UINT2& b, const UINT3& m, UINT3& r)
+   {
+      union MAXOF {
+         UINT1 a;
+         UINT3 mr;
+         INLINE MAXOF() {}
+      };
+      struct alignas(MAX(alignof(size_t), MAX(alignof(UINT1), alignof(UINT3)))) MEM {
+         Padded<MAXOF> a;
+         Padded<MAXOF> b;
+         size_t p;
+      };
+      MEM mem;
+      CppCore::upowmod_kary<UINT1, UINT2, UINT3, MEM, K>(a, b, m, r, mem);
+   }
+
    /// <summary>
-   /// a^b mod m
+   /// Reduce t to t/R mod m, where R = 2^(8*sizeof(UINT2)), t < m*R and
+   /// inv is -1/m modulo one limb. Both halves of t are scratch space.
    /// </summary>
+   template<typename UINT1, typename UINT2>
+   INLINE static void umontreduce(UINT1& t, const UINT2& m, const size_t inv, UINT2& r)
+   {
+      struct UINT2X2 { UINT2 l; UINT2 h; };
+      static_assert(sizeof(UINT1) >= sizeof(UINT2X2));
+      static_assert(alignof(UINT1) >= alignof(UINT2X2));
+      static_assert(sizeof(UINT2) % 4 == 0);
+      auto& x = *(UINT2X2*)&t;
+      // Each cancelled limb holds the carry owed to limb i+N.
+   #if defined(CPPCORE_CPU_64BIT)
+      if constexpr (sizeof(UINT2) % 8 == 0)
+      {
+         constexpr size_t N = sizeof(UINT2) / 8;
+         uint64_t* p = (uint64_t*)&x;
+         const uint64_t* v = (const uint64_t*)&m;
+         for (size_t i = 0; i < N; i++) {
+            const uint64_t q = p[i] * inv;
+            uint64_t k = 0;
+            for (size_t j = 0; j < N; j++) {
+               uint64_t lo, hi;
+               uint8_t c = 0;
+               CppCore::umul128(q, v[j], lo, hi);
+               CppCore::addcarry64(lo, p[i+j], lo, c);
+               CppCore::addcarry64(hi, 0ULL, hi, c);
+               c = 0;
+               CppCore::addcarry64(lo, k, p[i+j], c);
+               CppCore::addcarry64(hi, 0ULL, k, c);
+            }
+            p[i] = k;
+         }
+      }
+      else
+   #endif
+      {
+         constexpr size_t N = sizeof(UINT2) / 4;
+         uint32_t* p = (uint32_t*)&x;
+         const uint32_t* v = (const uint32_t*)&m;
+         for (size_t i = 0; i < N; i++) {
+            const uint32_t q = p[i] * (uint32_t)inv;
+            uint32_t k = 0;
+            for (size_t j = 0; j < N; j++) {
+               uint32_t lo, hi;
+               uint8_t c = 0;
+               CppCore::umul64(q, v[j], lo, hi);
+               CppCore::addcarry32(lo, p[i+j], lo, c);
+               CppCore::addcarry32(hi, 0U, hi, c);
+               c = 0;
+               CppCore::addcarry32(lo, k, p[i+j], c);
+               CppCore::addcarry32(hi, 0U, k, c);
+            }
+            p[i] = k;
+         }
+      }
+      uint8_t carry = 0, borrow = 0;
+      CppCore::addcarry(x.l, x.h, x.h, carry);
+      CppCore::subborrow(x.h, m, r, borrow);
+      if (!carry && borrow)
+         CppCore::clone(r, x.h);
+   }
+
+   /// <summary>
+   /// Variable-time windowed a^b mod m using Montgomery reduction for odd m.
+   /// </summary>
+   template<typename UINT1, typename UINT2, typename UINT3, typename MEM, uint32_t K = 4U>
+   INLINE static void upowmod(const UINT1& a, const UINT2& b, const UINT3& m, UINT3& r, MEM& mem)
+   {
+      static_assert(sizeof(UINT3) % 4 == 0 && K >= 2 && K < 32);
+      assert((const void*)&a != (const void*)&r);
+      assert((const void*)&b != (const void*)&r);
+      assert(&m != &r);
+      const auto bits = sizeof(UINT2)*8U - CppCore::lzcnt(b);
+      if (!bits || !(*(const uint8_t*)&m & 1U))
+         return CppCore::upowmod_kary<UINT1, UINT2, UINT3, MEM, K>(a, b, m, r, mem);
+
+      // Compute -1/m modulo one limb. Each Newton step doubles the correct bits.
+      size_t low;
+      if constexpr (sizeof(UINT3) < sizeof(size_t))
+      {
+         low = 0;
+         CppCore::clone(*(UINT3*)&low, m);
+      }
+      else
+         low = *(const size_t*)&m;
+      size_t inv = 1;
+      for (size_t i = 1; i < sizeof(size_t)*8U; i *= 2)
+         inv *= 2U - low * inv;
+      inv = 0U - inv;
+
+      constexpr size_t TABLE_SIZE = 1U << K;
+      CPPCORE_ALIGN_OPTIM(UINT3) powers[TABLE_SIZE];
+
+      // Convert the base to Montgomery form: powers[1] = a*R mod m.
+      using BASE = uint8_t[sizeof(UINT1)];
+      struct alignas(size_t) SHIFTED {
+         uint8_t lo[sizeof(UINT3)];
+         BASE hi;
+      };
+      static_assert(sizeof(MEM) >= sizeof(SHIFTED) + sizeof(size_t));
+      static_assert(alignof(MEM) >= alignof(SHIFTED));
+      auto& shifted = *(SHIFTED*)&mem;
+      CppCore::clear(shifted);
+      CppCore::clone(shifted.hi, *(const BASE*)&a);
+      CppCore::umod(powers[1], shifted, m, mem);
+
+      struct UINT3X2 { UINT3 l; UINT3 h; };
+      static_assert(sizeof(MEM) >= sizeof(UINT3X2));
+      static_assert(alignof(MEM) >= alignof(UINT3X2));
+      auto& t = *(UINT3X2*)&mem;
+      CppCore::usquare(powers[1], t);
+      CppCore::umontreduce(t, m, inv, powers[2]);
+      for (size_t i = 3; i < TABLE_SIZE; i++) {
+         CppCore::umul(powers[i-1], powers[1], t);
+         CppCore::umontreduce(t, m, inv, powers[i]);
+      }
+
+      // Seed from the first nonzero window instead of converting 1 to Montgomery form.
+      uint32_t pos = (uint32_t)((bits-1U) / K * K);
+      CppCore::clone(r, powers[CppCore::getbits32(b, pos, (uint32_t)(bits-pos))]);
+      while (pos) {
+         pos -= K;
+         for (uint32_t i = 0; i < K; i++) {
+            CppCore::usquare(r, t);
+            CppCore::umontreduce(t, m, inv, r);
+         }
+         const uint32_t chunk = CppCore::getbits32(b, pos, K);
+         if (chunk) {
+            CppCore::umul(r, powers[chunk], t);
+            CppCore::umontreduce(t, m, inv, r);
+         }
+      }
+
+      // Convert the result back from Montgomery form.
+      CppCore::clone(t.l, r);
+      CppCore::clear(t.h);
+      CppCore::umontreduce(t, m, inv, r);
+   }
+
    template<typename UINT1, typename UINT2, typename UINT3, uint32_t K = 4U>
    INLINE static void upowmod(const UINT1& a, const UINT2& b, const UINT3& m, UINT3& r)
    {
