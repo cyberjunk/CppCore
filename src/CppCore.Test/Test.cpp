@@ -255,8 +255,10 @@ int main()
    TEST(CppCore::Test::BitOps::testzero512,         "testzero512:      ", std::endl);
    TEST(CppCore::Test::BitOps::shld32,              "shld32:           ", std::endl);
    TEST(CppCore::Test::BitOps::shld64,              "shld64:           ", std::endl);
+   TEST(CppCore::Test::BitOps::shl,                 "shl:              ", std::endl);
    TEST(CppCore::Test::BitOps::shrd32,              "shrd32:           ", std::endl);
    TEST(CppCore::Test::BitOps::shrd64,              "shrd64:           ", std::endl);
+   TEST(CppCore::Test::BitOps::shr,                 "shr:              ", std::endl);
    TEST(CppCore::Test::BitOps::rotl32,              "rotl32:           ", std::endl);
    TEST(CppCore::Test::BitOps::rotl64,              "rotl64:           ", std::endl);
    TEST(CppCore::Test::BitOps::rotr32,              "rotr32:           ", std::endl);

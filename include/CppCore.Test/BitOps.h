@@ -641,6 +641,34 @@ namespace CppCore { namespace Test
 
       ////////////////////////////////////////////////////
 
+      INLINE static bool shl()
+      {
+         // With distinct buffers, the final bit shift must preserve the whole-word shift.
+         const uint64_t a64[2] = { 1, 0 };
+         const uint32_t a32[3] = { 1, 0, 0 };
+         uint64_t r64[2];
+         uint32_t r32[3];
+         CppCore::shl(r64, a64, 65U);
+         CppCore::shl(r32, a32, 33U);
+         return r64[0] == 0 && r64[1] == 2 &&
+            r32[0] == 0 && r32[1] == 2 && r32[2] == 0;
+      }
+
+      INLINE static bool shr()
+      {
+         // With distinct buffers, the final bit shift must preserve the whole-word shift.
+         const uint64_t a64[2] = { 0, 2 };
+         const uint32_t a32[3] = { 0, 2, 0 };
+         uint64_t r64[2];
+         uint32_t r32[3];
+         CppCore::shr(r64, a64, 65U);
+         CppCore::shr(r32, a32, 33U);
+         return r64[0] == 1 && r64[1] == 0 &&
+            r32[0] == 1 && r32[1] == 0 && r32[2] == 0;
+      }
+
+      ////////////////////////////////////////////////////
+
       INLINE static bool rotl32()
       {
          return
@@ -2030,8 +2058,10 @@ namespace CppCore { namespace Test { namespace VS {
       TEST_METHOD(TESTZERO512)      { Assert::AreEqual(true, CppCore::Test::BitOps::testzero512()); }
       TEST_METHOD(SHLD32)           { Assert::AreEqual(true, CppCore::Test::BitOps::shld32()); }
       TEST_METHOD(SHLD64)           { Assert::AreEqual(true, CppCore::Test::BitOps::shld64()); }
+      TEST_METHOD(SHL)              { Assert::AreEqual(true, CppCore::Test::BitOps::shl()); }
       TEST_METHOD(SHRD32)           { Assert::AreEqual(true, CppCore::Test::BitOps::shrd32()); }
       TEST_METHOD(SHRD64)           { Assert::AreEqual(true, CppCore::Test::BitOps::shrd64()); }
+      TEST_METHOD(SHR)              { Assert::AreEqual(true, CppCore::Test::BitOps::shr()); }
       TEST_METHOD(ROTL32)           { Assert::AreEqual(true, CppCore::Test::BitOps::rotl32()); }
       TEST_METHOD(ROTL64)           { Assert::AreEqual(true, CppCore::Test::BitOps::rotl64()); }
       TEST_METHOD(ROTR32)           { Assert::AreEqual(true, CppCore::Test::BitOps::rotr32()); }
