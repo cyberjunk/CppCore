@@ -2238,7 +2238,7 @@ namespace CppCore
       if constexpr (sizeof(UINT) % 8 == 0)
       {
          constexpr size_t N64 = sizeof(UINT) / 8;
-         uint64_t* ap = (uint64_t*)&a;
+         const uint64_t* ap = (const uint64_t*)&a;
          uint64_t* rp = (uint64_t*)&r;
          if (const size_t t = b >> 6)
          {
@@ -2246,6 +2246,7 @@ namespace CppCore
                rp[i] = ap[i-t];
             for (size_t i = 0; i < t; i++)
                rp[i] = 0ULL;
+            ap = rp;
          }
          if (const uint8_t t = b & 0x3F)
             CppCore::shl64x(ap, rp, N64, t);
@@ -2254,7 +2255,7 @@ namespace CppCore
    #endif
       {
          constexpr size_t N32 = sizeof(UINT) / 4;
-         uint32_t* ap = (uint32_t*)&a;
+         const uint32_t* ap = (const uint32_t*)&a;
          uint32_t* rp = (uint32_t*)&r;
          if (const size_t t = b >> 5)
          {
@@ -2262,6 +2263,7 @@ namespace CppCore
                rp[i] = ap[i-t];
             for (size_t i = 0; i < t; i++)
                rp[i] = 0U;
+            ap = rp;
          }
          if (const uint8_t t = b & 0x1F)
             CppCore::shl32x(ap, rp, N32, t);
@@ -2299,7 +2301,7 @@ namespace CppCore
       if constexpr (sizeof(UINT) % 8 == 0)
       {
          constexpr size_t N64 = sizeof(UINT) / 8;
-         uint64_t* ap = (uint64_t*)&a;
+         const uint64_t* ap = (const uint64_t*)&a;
          uint64_t* rp = (uint64_t*)&r;
          if (const size_t t = b >> 6)
          {
@@ -2307,6 +2309,7 @@ namespace CppCore
                rp[i] = ap[i+t];
             for (size_t i = 0; i < t; i++)
                rp[N64-1-i] = 0ULL;
+            ap = rp;
          }
          if (const uint8_t t = b & 0x3F)
             CppCore::shr64x(ap, rp, N64, t);
@@ -2315,7 +2318,7 @@ namespace CppCore
    #endif
       {
          constexpr size_t N32 = sizeof(UINT) / 4;
-         uint32_t* ap = (uint32_t*)&a;
+         const uint32_t* ap = (const uint32_t*)&a;
          uint32_t* rp = (uint32_t*)&r;
          if (const size_t t = b >> 5)
          {
@@ -2323,6 +2326,7 @@ namespace CppCore
                rp[i] = ap[i+t];
             for (size_t i = 0; i < t; i++)
                rp[N32-1-i] = 0U;
+            ap = rp;
          }
          if (const uint8_t t = b & 0x1F)
             CppCore::shr32x(ap, rp, N32, t);

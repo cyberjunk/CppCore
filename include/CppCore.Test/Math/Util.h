@@ -776,6 +776,19 @@ namespace CppCore { namespace Test { namespace Math
 
       INLINE static bool umod()
       {
+         // Equal high limbs saturate the quotient estimate. Test both carry outcomes.
+         constexpr size_t H = (SIZE_MAX >> 1) + 1;
+         struct Dividend { size_t lo, mid, hi; };
+         struct Divisor { size_t lo, hi; };
+         const Divisor v = { SIZE_MAX, H };
+         Divisor r;
+         CppCore::umod(r, Dividend{ 0, H, H }, v);
+         if (r.lo != SIZE_MAX || r.hi != 1)
+            return false;
+         CppCore::umod(r, Dividend{ 0, 0, H }, v);
+         if (r.lo != SIZE_MAX-1 || r.hi != 2)
+            return false;
+
          uint128_t r128;
          uint128_t un128[2];
 

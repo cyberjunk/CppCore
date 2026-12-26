@@ -2678,7 +2678,7 @@ namespace CppCore
       /// Swaps any sized memory with any alignment.
       /// Consider using optimized swapXY() or streamswapXY() for special cases instead.
       /// </summary>
-      INLINE static void swap(void* mem1, const void* mem2, const size_t len)
+      INLINE static void swap(void* mem1, void* mem2, const size_t len)
       {
          char* dst = (char*)mem1;
          char* src = (char*)mem2;
@@ -3372,7 +3372,7 @@ namespace CppCore
          {
             const uint16_t v = *((uint16_t*)mem);
             if ((char)v == chr) return mem - s;
-            else if ((v & 0xFF00) == ((uint16_t)chr << 8)) return mem - s + 1;
+            else if ((v & 0xFF00) == ((uint16_t)(uint8_t)chr << 8)) return mem - s + 1;
             else mem += 2U;
          }
          if (mem < e && *mem == chr)
