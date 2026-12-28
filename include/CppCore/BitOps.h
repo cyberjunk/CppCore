@@ -3188,6 +3188,14 @@ namespace CppCore
    {
       return _mm_set1_epi8(v);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Duplicates v into all bytes of 128-Bit NEON Integer
+   /// </summary>
+   static INLINE uint32x4_t bytedup128(const uint8_t v)
+   {
+      return vreinterpretq_u32_u8(vdupq_n_u8(v));
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -3242,8 +3250,8 @@ namespace CppCore
          *px32  = dup32; ,
          *px16  = dup16; ,
          *px8   = v;)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
-      const __m128i dup128 = CppCore::bytedup128(v);
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+      const auto dup128 = CppCore::bytedup128(v);
       CPPCORE_CHUNK_PROCESS128_X(x, true,
          CPPCORE_CHUNK_STORE128(UINT, px128, dup128); ,
          *px64  = dup64; ,
