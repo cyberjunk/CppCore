@@ -704,6 +704,14 @@ namespace CppCore
       return 0xFFFFU == CppCore::bytemaskequal128(v1, v2);
    #endif
    }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x == y for 128-bit NEON integer.
+   /// </summary>
+   static INLINE bool equal128(const uint32x4_t& v1, const uint32x4_t& v2)
+   {
+      return vmaxvq_u32(veorq_u32(v1, v2)) == 0U;
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -750,7 +758,7 @@ namespace CppCore
          if (!CppCore::equal32 (*px32,  *py32 )) return false;,
          if (!CppCore::equal16 (*px16,  *py16 )) return false;,
          if (!CppCore::equal8  (*px8,   *py8  )) return false;)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON))
       CPPCORE_CHUNK_PROCESS128_XY(x, y, true, true,
          if (!CppCore::equal128(CPPCORE_CHUNK_LOAD128(UINT, px128), CPPCORE_CHUNK_LOAD128(UINT, py128))) return false;,
          if (!CppCore::equal64 (*px64,  *py64 )) return false;,
@@ -847,6 +855,14 @@ namespace CppCore
       return CppCore::equal128(x, _mm_setzero_si128());
    #endif
    }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x == 0 for 128-bit NEON integer.
+   /// </summary>
+   static INLINE bool testzero128(const uint32x4_t& x)
+   {
+      return vmaxvq_u32(x) == 0U;
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -893,7 +909,7 @@ namespace CppCore
          if (!CppCore::testzero32 (*px32 )) return false;,
          if (!CppCore::testzero16 (*px16 )) return false;,
          if (!CppCore::testzero8  (*px8  )) return false;)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON))
       CPPCORE_CHUNK_PROCESS128_X(x, true,
          if (!CppCore::testzero128(CPPCORE_CHUNK_LOAD128(UINT, px128))) return false;,
          if (!CppCore::testzero64 (*px64 )) return false;,
