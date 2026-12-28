@@ -700,6 +700,58 @@ namespace CppCore
    }
 
    /// <summary>
+   /// Adds n32 least-significant-first 32-bit words with carry in/out. r may equal a or b.
+   /// </summary>
+   INLINE static void addcarry32x(const uint32_t* a, const uint32_t* b, uint32_t* r, size_t n32, uint8_t& c)
+   {
+   #if defined(CPPCORE_CPUFEAT_ADX)
+      uint8_t t = c;
+      for (size_t i = 0; i < n32; i++)
+         t = _addcarryx_u32(t, a[i], b[i], &r[i]);
+      c = t;
+   #elif defined(CPPCORE_CPU_X86ORX64)
+      uint8_t t = c;
+      for (size_t i = 0; i < n32; i++)
+         t = _addcarry_u32(t, a[i], b[i], &r[i]);
+      c = t;
+   #elif defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_addc)
+      unsigned int t = c;
+      for (size_t i = 0; i < n32; i++)
+         r[i] = __builtin_addc(a[i], b[i], t, &t);
+      c = (uint8_t)t;
+   #else
+      for (size_t i = 0; i < n32; i++)
+         CppCore::addcarry32(a[i], b[i], r[i], c);
+   #endif
+   }
+
+   /// <summary>
+   /// Adds n64 least-significant-first 64-bit words with carry in/out. r may equal a or b.
+   /// </summary>
+   INLINE static void addcarry64x(const uint64_t* a, const uint64_t* b, uint64_t* r, size_t n64, uint8_t& c)
+   {
+   #if defined(CPPCORE_CPU_X64) && defined(CPPCORE_CPUFEAT_ADX)
+      uint8_t t = c;
+      for (size_t i = 0; i < n64; i++)
+         t = _addcarryx_u64(t, a[i], b[i], (unsigned long long*)&r[i]);
+      c = t;
+   #elif defined(CPPCORE_CPU_X64)
+      uint8_t t = c;
+      for (size_t i = 0; i < n64; i++)
+         t = _addcarry_u64(t, a[i], b[i], (unsigned long long*)&r[i]);
+      c = t;
+   #elif defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_addcll)
+      unsigned long long t = c;
+      for (size_t i = 0; i < n64; i++)
+         r[i] = __builtin_addcll(a[i], b[i], t, &t);
+      c = (uint8_t)t;
+   #else
+      for (size_t i = 0; i < n64; i++)
+         CppCore::addcarry64(a[i], b[i], r[i], c);
+   #endif
+   }
+
+   /// <summary>
    /// Addition with carry bit for 128-bit integer.
    /// Using 4x addcarry32 operations.
    /// </summary>
@@ -752,8 +804,7 @@ namespace CppCore
          uint64_t* px = (uint64_t*)&x;
          uint64_t* py = (uint64_t*)&y;
          uint64_t* pz = (uint64_t*)&z;
-         for (size_t i = 0; i < NMIN; i++)
-            CppCore::addcarry64(px[i], py[i], pz[i], c);
+         CppCore::addcarry64x(px, py, pz, NMIN, c);
          if constexpr (sizeof(UINT1) > sizeof(UINT2))
             for (size_t i = NMIN; i < NUINT1; i++)
                CppCore::addcarry64(px[i], 0ULL, pz[i], c);
@@ -781,8 +832,7 @@ namespace CppCore
          uint32_t* px = (uint32_t*)&x;
          uint32_t* py = (uint32_t*)&y;
          uint32_t* pz = (uint32_t*)&z;
-         for (size_t i = 0; i < NMIN; i++)
-            CppCore::addcarry32(px[i], py[i], pz[i], c);
+         CppCore::addcarry32x(px, py, pz, NMIN, c);
          if constexpr (sizeof(UINT1) > sizeof(UINT2))
             for (size_t i = NMIN; i < NUINT1; i++)
                CppCore::addcarry32(px[i], 0U, pz[i], c);
@@ -2998,8 +3048,7 @@ namespace CppCore
          }
          // double the triangular sum
          c = 0;
-         for (size_t i = 0; i < MIN(NA+NA,NR); i++)
-            CppCore::addcarry64(rp[i], rp[i], rp[i], c);
+         CppCore::addcarry64x(rp, rp, rp, MIN(NA+NA,NR), c);
          // add diagonal terms
          c = 0;
          for (size_t i=0, j=0; i<NA && j<NR; i++, j+=2)
@@ -3056,8 +3105,7 @@ namespace CppCore
          }
          // double the triangular sum
          c = 0;
-         for (size_t i = 0; i < MIN(NA+NA,NR); i++)
-            CppCore::addcarry32(rp[i], rp[i], rp[i], c);
+         CppCore::addcarry32x(rp, rp, rp, MIN(NA+NA,NR), c);
          // add diagonal terms
          c = 0;
          for (size_t i=0, j=0; i<NA && j<NR; i++, j+=2)
@@ -3359,8 +3407,7 @@ namespace CppCore
             if (kh >> 63) {
                qp[j] = ql - 1ULL;
                c = 0;
-               for (uint32_t i = 0; i < n; i++)
-                  CppCore::addcarry64(unpj[i], vn[i], unpj[i], c);
+               CppCore::addcarry64x(unpj, vn, unpj, n, c);
                CppCore::addcarry64(kl, 0ULL, unpj[n], c);
             }
             else {
@@ -3449,8 +3496,7 @@ namespace CppCore
             if (kh >> 31) {
                qp[j] = ql - 1U;
                c = 0;
-               for (uint32_t i = 0; i < n; i++)
-                  CppCore::addcarry32(unpj[i], vn[i], unpj[i], c);
+               CppCore::addcarry32x(unpj, vn, unpj, n, c);
                CppCore::addcarry32(kl, 0U, unpj[n], c);
             }
             else {
@@ -3656,13 +3702,8 @@ namespace CppCore
                vn++; unpj++;
             } while (vn < vne);
             if (UNJN < k) {
-               vn = vno; 
-               unpj = unpjo; 
                c = 0;
-               do  {
-                  CppCore::addcarry64(*unpj, *vn, *unpj, c);
-                  vn++;  unpj++;
-               } while (vn < vne);
+               CppCore::addcarry64x(unpjo, vno, unpjo, n, c);
             }
             *unpj = 0ULL;
          }
@@ -3767,13 +3808,8 @@ namespace CppCore
                vn++; unpj++;
             } while (vn < vne);
             if (UNJN < k) {
-               vn = vno; 
-               unpj = unpjo; 
                c = 0;
-               do {
-                  CppCore::addcarry32(*unpj, *vn, *unpj, c);
-                  vn++;  unpj++;
-               } while (vn < vne);
+               CppCore::addcarry32x(unpjo, vno, unpjo, n, c);
             }
             *unpj = 0U;
          }
@@ -3902,8 +3938,7 @@ namespace CppCore
             CppCore::usub128(unpj[N], 0ULL, kl, kh, kl, kh);
             if (kh >> 63) {
                c = 0;
-               for (uint32_t i = 0; i < N; i++)
-                  CppCore::addcarry64(unpj[i], vn[i], unpj[i], c);
+               CppCore::addcarry64x(unpj, vn, unpj, N, c);
                CppCore::addcarry64(kl, 0ULL, unpj[N], c);
             }
             else
@@ -3971,8 +4006,7 @@ namespace CppCore
             CppCore::usub64(unpj[N], 0U, kl, kh, kl, kh);
             if (kh >> 31) {
                c = 0;
-               for (uint32_t i = 0; i < N; i++)
-                  CppCore::addcarry32(unpj[i], vn[i], unpj[i], c);
+               CppCore::addcarry32x(unpj, vn, unpj, N, c);
                CppCore::addcarry32(kl, 0U, unpj[N], c);
             }
             else

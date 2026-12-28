@@ -376,6 +376,54 @@ namespace CppCore { namespace Test { namespace Math
          return true;
       }
 
+      template<typename T, typename ADD>
+      INLINE static bool addcarryx(ADD add)
+      {
+         T a[68], b[68], r[68];
+         for (size_t n = 0; n < 68; n++)
+         {
+            for (size_t i = 0; i <= n; i++)
+            {
+               a[i] = (T)-1;
+               b[i] = 0;
+               r[i] = 1;
+            }
+            // Propagate carry through every word.
+            uint8_t c = 1;
+            add(a, b, r, n, c);
+            if (c != 1 || r[n] != 1) return false;
+            for (size_t i = 0; i < n; i++)
+               if (r[i] != 0) return false;
+            if (!n) continue;
+
+            b[0] = 1;
+            c = 0;
+            add(a, b, b, n, c);
+            if (c != 1 || b[n] != 0) return false;
+            for (size_t i = 0; i < n; i++)
+               if (b[i] != 0) return false;
+
+            c = 0;
+            add(a, a, a, n, c);
+            if (c != 1 || a[0] != (T)-2 || a[n] != (T)-1) return false;
+            for (size_t i = 1; i < n; i++)
+               if (a[i] != (T)-1) return false;
+
+            // Stop the carry at the most significant word.
+            a[n-1] = 0;
+            b[0] = 2;
+            c = 0;
+            add(a, b, a, n, c);
+            if (c != 0 || a[n-1] != (n == 1 ? 2U : 1U)) return false;
+            for (size_t i = 0; i+1 < n; i++)
+               if (a[i] != 0) return false;
+         }
+         return true;
+      }
+
+      INLINE static bool addcarry32x() { return addcarryx<uint32_t>(CppCore::addcarry32x); }
+      INLINE static bool addcarry64x() { return addcarryx<uint64_t>(CppCore::addcarry64x); }
+
       INLINE static bool addcarry()
       {
          uint8_t  c;
@@ -1651,6 +1699,8 @@ namespace CppCore { namespace Test { namespace VS { namespace Math {
       TEST_METHOD(ADDCARRY16)       { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry16()); }
       TEST_METHOD(ADDCARRY32)       { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry32()); }
       TEST_METHOD(ADDCARRY64)       { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry64()); }
+      TEST_METHOD(ADDCARRY32X)      { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry32x()); }
+      TEST_METHOD(ADDCARRY64X)      { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry64x()); }
       TEST_METHOD(ADDCARRY)         { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry()); }
       TEST_METHOD(SUBBORROW8)       { Assert::AreEqual(true, CppCore::Test::Math::Util::subborrow8()); }
       TEST_METHOD(SUBBORROW16)      { Assert::AreEqual(true, CppCore::Test::Math::Util::subborrow16()); }
