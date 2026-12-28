@@ -3329,7 +3329,9 @@ namespace CppCore
    /// </remarks>
    static INLINE uint8_t bitswap8(uint8_t x)
    {
-   #if defined(CPPCORE_CPU_64BIT)
+   #if defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_bitreverse8)
+      return __builtin_bitreverse8(x);
+   #elif defined(CPPCORE_CPU_64BIT)
       return (uint8_t)(((x * 0x80200802ULL) & 0x0884422110ULL) * 0x0101010101ULL >> 32);
    #else
       return (uint8_t)(((x * 0x0802LU & 0x22110LU) | (x * 0x8020LU & 0x88440LU)) * 0x10101LU >> 16);
@@ -3341,7 +3343,9 @@ namespace CppCore
    /// </summary>
    static INLINE uint32_t bitswap32(uint32_t x)
    {
-   #if defined(CPPCORE_CPU_ARM64)
+   #if defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_bitreverse32)
+      return __builtin_bitreverse32(x);
+   #elif defined(CPPCORE_CPU_ARM64)
       uint64_t x64 = x;
       __asm__("RBIT %0, %1" : "=r" (x64) : "r" (x64));
       return (uint32_t)(x64 >> 32);
@@ -3361,7 +3365,9 @@ namespace CppCore
    /// </summary>
    static INLINE uint64_t bitswap64(uint64_t x)
    {
-   #if defined(CPPCORE_CPU_ARM64)
+   #if defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_bitreverse64)
+      return __builtin_bitreverse64(x);
+   #elif defined(CPPCORE_CPU_ARM64)
       __asm__("RBIT %0, %1" : "=r" (x) : "r" (x));
       return x;
    #elif defined(CPPCORE_CPU_ARM)
@@ -3373,7 +3379,7 @@ namespace CppCore
       x = ((x >>  2) & 0x3333333333333333ULL) | ((x & 0x3333333333333333ULL) << 2);
       x = ((x >>  4) & 0x0F0F0F0F0F0F0F0FULL) | ((x & 0x0F0F0F0F0F0F0F0FULL) << 4);
       return CppCore::byteswap64(x); // BSWAP on INTEL
-#endif
+   #endif
    }
 
    /// <summary>
@@ -3381,7 +3387,11 @@ namespace CppCore
    /// </summary>
    static INLINE uint16_t bitswap16(uint16_t x)
    {
+   #if defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_bitreverse16)
+      return __builtin_bitreverse16(x);
+   #else
       return (uint16_t)(CppCore::bitswap32(x) >> 16);
+   #endif
    }
 
 #if defined(CPPCORE_CPUFEAT_SSSE3)
