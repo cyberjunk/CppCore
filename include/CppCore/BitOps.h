@@ -3130,6 +3130,16 @@ namespace CppCore
          0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15);
       return _mm_shuffle_epi8(v, BSWAP_MASK);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Swaps byte order in 128-bit unsigned integer.
+   /// Requires NEON.
+   /// </summary>
+   static INLINE uint32x4_t byteswap128(uint32x4_t v)
+   {
+      v = vreinterpretq_u32_u8(vrev64q_u8(vreinterpretq_u8_u32(v)));
+      return vextq_u32(v, v, 2);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3467,6 +3477,16 @@ namespace CppCore
          CppCore::loadr32(&(((uint32_t*)mem)[3])));
    #endif
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Loads 128-bit unsigned integer in reverse byte order.
+   /// Requires NEON.
+   /// </summary>
+   template<bool ALIGNED = false>
+   static INLINE uint32x4_t loadr128(const uint32x4_t mem[1])
+   {
+      return CppCore::byteswap128(vreinterpretq_u32_u8(vld1q_u8((const uint8_t*)mem)));
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3550,6 +3570,16 @@ namespace CppCore
       CppCore::storer32(&((uint32_t*)mem)[0], ((uint32_t*)&v)[3]);
    #endif
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Stores 128-bit unsigned integer in reverse byte order.
+   /// Requires NEON.
+   /// </summary>
+   template<bool ALIGNED = false>
+   static INLINE void storer128(uint32x4_t mem[1], const uint32x4_t v)
+   {
+      vst1q_u8((uint8_t*)mem, vreinterpretq_u8_u32(CppCore::byteswap128(v)));
+   }
 #endif
 
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3566,11 +3596,11 @@ namespace CppCore
       if constexpr (sizeof(v) == 2)  { *(uint16_t*)&v = CppCore::byteswap16(*(uint16_t*)&v); return; }
       if constexpr (sizeof(v) == 4)  { *(uint32_t*)&v = CppCore::byteswap32(*(uint32_t*)&v); return; }
       if constexpr (sizeof(v) == 8)  { *(uint64_t*)&v = CppCore::byteswap64(*(uint64_t*)&v); return; }
-   #if defined(CPPCORE_CPUFEAT_SSSE3)
-      if constexpr (sizeof(v) == 16) { *(__m128i*)&v = CppCore::byteswap128(*(__m128i*)&v); return; }
+   #if defined(CPPCORE_CPUFEAT_SSSE3) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+      if constexpr (sizeof(v) == 16) { CPPCORE_CHUNK_STORE128(UINT, &v, CppCore::byteswap128(CPPCORE_CHUNK_LOAD128(UINT, &v))); return; }
    #endif
    #if defined(CPPCORE_CPUFEAT_AVX2)
-      if constexpr (sizeof(v) == 32) { *(__m256i*)&v = CppCore::byteswap256(*(__m256i*)&v); return; }
+      if constexpr (sizeof(v) == 32) { CPPCORE_CHUNK_STORE256(UINT, &v, CppCore::byteswap256(CPPCORE_CHUNK_LOAD256(UINT, &v))); return; }
    #endif
    #if defined(CPPCORE_CPUFEAT_AVX2)
       CPPCORE_CHUNK_PROCESS256_X_HALF(v,
@@ -3580,9 +3610,9 @@ namespace CppCore
          uint32_t t = CppCore::loadr32 (pxs32);  *pxs32 = CppCore::loadr32(pxe32); *pxe32 = t;,
          uint16_t t = CppCore::loadr16 (pxs16);  *pxs16 = CppCore::loadr16(pxe16); *pxe16 = t;,
          uint8_t  t = *pxs8;                     *pxs8 = *pxe8;                    *pxe8  = t;, )
-   #elif defined(CPPCORE_CPUFEAT_SSSE3)
+   #elif defined(CPPCORE_CPUFEAT_SSSE3) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_X_HALF(v,
-         __m128i  t = CppCore::loadr128(pxs128); CPPCORE_CHUNK_STORE128(UINT, pxs128, CppCore::loadr128(pxe128)); CPPCORE_CHUNK_STORE128(UINT, pxe128, t),
+         auto     t = CppCore::loadr128(pxs128); CPPCORE_CHUNK_STORE128(UINT, pxs128, CppCore::loadr128(pxe128)); CPPCORE_CHUNK_STORE128(UINT, pxe128, t),
          uint64_t t = CppCore::loadr64 (pxs64);  *pxs64 = CppCore::loadr64(pxe64); *pxe64 = t;,
          uint32_t t = CppCore::loadr32 (pxs32);  *pxs32 = CppCore::loadr32(pxe32); *pxe32 = t;,
          uint16_t t = CppCore::loadr16 (pxs16);  *pxs16 = CppCore::loadr16(pxe16); *pxe16 = t;,
