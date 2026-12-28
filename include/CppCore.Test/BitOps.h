@@ -842,6 +842,19 @@ namespace CppCore { namespace Test
             CppCore::popcnt64(0xFFFFFFFFFFFFFFFFULL) == 64ULL;
       }
 
+      INLINE static bool popcnt128()
+      {
+      #if defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+         return
+            CppCore::popcnt128(set128(0, 0)) == 0U &&
+            CppCore::popcnt128(set128(0, 1)) == 1U &&
+            CppCore::popcnt128(set128(0x8000000000000000ULL, 0)) == 1U &&
+            CppCore::popcnt128(set128(UINT64_MAX, UINT64_MAX)) == 128U;
+      #else
+         return true;
+      #endif
+      }
+
       INLINE static bool popcnt()
       {
          bool t8 =
@@ -877,7 +890,9 @@ namespace CppCore { namespace Test
             CppCore::popcnt(CppCore::uint256_t(0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000001ULL)) == 1U &&
             CppCore::popcnt(CppCore::uint256_t(0x0000000000000000ULL, 0x0000000000000000ULL, 0x8000000000000000ULL, 0x0000000000000000ULL)) == 1U;
 
-         return t8 && t16 && t32 && t64 && t128 && t256;
+         alignas(16) uint8_t bytes[31];
+         for (uint8_t& b : bytes) b = 0xFFU;
+         return t8 && t16 && t32 && t64 && t128 && t256 && CppCore::popcnt(bytes) == 248U;
       }
 
       ////////////////////////////////////////////////////
@@ -2233,6 +2248,7 @@ namespace CppCore { namespace Test { namespace VS {
       TEST_METHOD(POPCNT16)         { Assert::AreEqual(true, CppCore::Test::BitOps::popcnt16()); }
       TEST_METHOD(POPCNT32)         { Assert::AreEqual(true, CppCore::Test::BitOps::popcnt32()); }
       TEST_METHOD(POPCNT64)         { Assert::AreEqual(true, CppCore::Test::BitOps::popcnt64()); }
+      TEST_METHOD(POPCNT128)        { Assert::AreEqual(true, CppCore::Test::BitOps::popcnt128()); }
       TEST_METHOD(POPCNT)           { Assert::AreEqual(true, CppCore::Test::BitOps::popcnt()); }
       TEST_METHOD(TZCNT8)           { Assert::AreEqual(true, CppCore::Test::BitOps::tzcnt8()); }
       TEST_METHOD(TZCNT16)          { Assert::AreEqual(true, CppCore::Test::BitOps::tzcnt16()); }

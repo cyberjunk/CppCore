@@ -270,6 +270,7 @@ int main()
    TEST(CppCore::Test::BitOps::popcnt16,            "popcnt16:         ", std::endl);
    TEST(CppCore::Test::BitOps::popcnt32,            "popcnt32:         ", std::endl);
    TEST(CppCore::Test::BitOps::popcnt64,            "popcnt64:         ", std::endl);
+   TEST(CppCore::Test::BitOps::popcnt128,           "popcnt128:        ", std::endl);
    TEST(CppCore::Test::BitOps::popcnt,              "popcnt:           ", std::endl);
    TEST(CppCore::Test::BitOps::tzcnt8,              "tzcnt8:           ", std::endl);
    TEST(CppCore::Test::BitOps::tzcnt16,             "tzcnt16:          ", std::endl);

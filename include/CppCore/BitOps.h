@@ -2583,19 +2583,38 @@ namespace CppCore
       return CppCore::popcnt32(v);
    }
 
+#if defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
    /// <summary>
-   /// Counts the number of trailing zeros in any sized integer.
+   /// Counts the number of bits set to 1 in 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32_t popcnt128(const uint32x4_t& v)
+   {
+      return vaddvq_u8(vcntq_u8(vreinterpretq_u8_u32(v)));
+   }
+#endif
+
+   /// <summary>
+   /// Counts the number of bits set to 1 in any sized integer.
    /// </summary>
    template<typename UINT>
    static INLINE uint32_t popcnt(const UINT& x)
    {
       uint32_t r = 0U;
+   #if defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      CPPCORE_CHUNK_PROCESS128_X(x, true,
+         r += CppCore::popcnt128(CPPCORE_CHUNK_LOAD128(UINT, px128)); ,
+         r += CppCore::popcnt64 (*px64); ,
+         r += CppCore::popcnt32 (*px32); ,
+         r += CppCore::popcnt16 (*px16); ,
+         r += CppCore::popcnt8  (*px8);)
+   #else
       CPPCORE_CHUNK_PROCESS_X(x, true,
          r += CppCore::popcnt64(*px64); ,
          r += CppCore::popcnt32(*px32); ,
          r += CppCore::popcnt16(*px16); ,
          r += CppCore::popcnt8 (*px8);
       )
+   #endif
       return r;
    }
 
