@@ -3174,6 +3174,62 @@ namespace CppCore
       }
    }
 
+   /// <summary>
+   /// Template Specialization for 8x8=8
+   /// </summary>
+   template<> INLINE void usquare(const uint8_t& a, uint8_t& r)
+   {
+      r = a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 8x8=16
+   /// </summary>
+   template<> INLINE void usquare(const uint8_t& a, uint16_t& r)
+   {
+      r = (uint16_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 16x16=16
+   /// </summary>
+   template<> INLINE void usquare(const uint16_t& a, uint16_t& r)
+   {
+      r = (uint16_t)((uint32_t)a * a);
+   }
+
+   /// <summary>
+   /// Template Specialization for 16x16=32
+   /// </summary>
+   template<> INLINE void usquare(const uint16_t& a, uint32_t& r)
+   {
+      r = (uint32_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 32x32=32
+   /// </summary>
+   template<> INLINE void usquare(const uint32_t& a, uint32_t& r)
+   {
+      r = a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 32x32=64
+   /// </summary>
+   template<> INLINE void usquare(const uint32_t& a, uint64_t& r)
+   {
+      r = (uint64_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 64x64=64
+   /// </summary>
+   template<> INLINE void usquare(const uint64_t& a, uint64_t& r)
+   {
+      r = a * a;
+   }
+
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
    // UNSIGNED DIVISION+MODULO BY CONSTANTS
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
