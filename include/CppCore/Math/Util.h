@@ -2225,18 +2225,46 @@ namespace CppCore
       return n == 0U;
    }
 
-#if defined(CPPCORE_CPU_X64)
+#if defined(CPPCORE_CPU_64BIT)
    /// <summary>
-   /// Unsafe Division+Modulo (a/b=q,r) for 128-bit dividend and 64-bit divisor if available on CPU.
-   /// May cause integer overflow exception on q or r based on a and b (e.g. 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF / 1).
-   /// TODO: Only available on x64
+   /// Division+Modulo (a/b=q,r) for a 128-bit dividend and a 64-bit divisor.
+   /// Requires ah < b so that b is nonzero and the quotient fits in 64 bits.
    /// </summary>
    INLINE static void udivmod128_64(uint64_t ah, uint64_t al, uint64_t b, uint64_t& q, uint64_t& r)
    {
-   #if defined(CPPCORE_COMPILER_MSVC)
+   #if defined(CPPCORE_CPU_X64) && defined(CPPCORE_COMPILER_MSVC)
       q = _udiv128(ah, al, b, &r);
-   #else
+   #elif defined(CPPCORE_CPU_X64)
       __asm("DIVQ %4" : "=a" (q), "=d" (r) : "0" (al), "1" (ah), "r" (b));
+   #else
+      assert(ah < b);
+      if (ah == 0ULL)
+         return CppCore::udivmod64(al, b, q, r);
+
+      // Normalize for two base-2^32 quotient digits (Knuth's Algorithm D).
+      const uint32_t s = CppCore::lzcnt64(b);
+      if (s)
+      {
+         ah = CppCore::shld64(ah, al, s);
+         al <<= s;
+         b  <<= s;
+      }
+      const uint64_t bh = b >> 32;
+      const uint64_t bl = (uint32_t)b;
+      q = 0ULL;
+      for (uint32_t i = 0; i < 2; i++)
+      {
+         uint64_t qhat, rhat;
+         CppCore::udivmod64(ah, bh, qhat, rhat);
+         const uint64_t p = qhat * bl;
+         const uint64_t t = (rhat << 32) | (al >> 32);
+         // The estimate is at most two too high. Each correction adds back b.
+         const uint64_t correction = p > t ? (p-t > b ? 2ULL : 1ULL) : 0ULL;
+         ah = t - p + correction * b;
+         al <<= 32;
+         q = (q << 32) | (qhat - correction);
+      }
+      r = ah >> s;
    #endif
    }
 
@@ -2245,9 +2273,18 @@ namespace CppCore
    /// </summary>
    INLINE static void udivmod128_64x(const uint64_t* a, uint64_t b, uint64_t* q, uint64_t& r, const uint32_t n64)
    {
-      r = 0ULL;
       assert(b != 0U);
       assert(n64 != 0U);
+   #if !defined(CPPCORE_CPU_X64) && CPPCORE_ENDIANESS_LITTLE
+      if (b <= UINT32_MAX && n64 <= UINT32_MAX/2U)
+      {
+         uint32_t r32;
+         CppCore::udivmod64_32x((const uint32_t*)a, (uint32_t)b, (uint32_t*)q, r32, n64*2U);
+         r = r32;
+         return;
+      }
+   #endif
+      r = 0ULL;
       for (uint32_t i = n64-1U; i != 0xFFFFFFFFU; i--)
          CppCore::udivmod128_64(r, a[i], b, q[i], r);
    }
@@ -2258,9 +2295,18 @@ namespace CppCore
    /// </summary>
    INLINE static bool udivmod128_64x_testzero(const uint64_t* a, uint64_t b, uint64_t* q, uint64_t& r, const uint32_t n64)
    {
-      r = 0ULL;
       assert(b != 0U);
       assert(n64 != 0U);
+   #if !defined(CPPCORE_CPU_X64) && CPPCORE_ENDIANESS_LITTLE
+      if (b <= UINT32_MAX && n64 <= UINT32_MAX/2U)
+      {
+         uint32_t r32;
+         const bool zero = CppCore::udivmod64_32x_testzero((const uint32_t*)a, (uint32_t)b, (uint32_t*)q, r32, n64*2U);
+         r = r32;
+         return zero;
+      }
+   #endif
+      r = 0ULL;
       uint64_t t;
       uint64_t n = 0ULL;
       for (uint32_t i = n64-1U; i != 0xFFFFFFFFU; i--)
@@ -2271,7 +2317,9 @@ namespace CppCore
       }
       return n == 0ULL;
    }
+#endif
 
+#if defined(CPPCORE_CPU_X64)
    /// <summary>
    /// Division+Modulo (a/b=q,r) for 128-bit dividend, divisor, quotient and remainer if available on CPU.
    /// Uses udivmod128_64(). TODO: Only available on x64
