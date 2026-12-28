@@ -3385,6 +3385,16 @@ namespace CppCore
          _mm_shuffle_epi8(HIGHER_MASK, _mm_and_si128(x, AND_MASK)),
          _mm_shuffle_epi8(LOWER_MASK,  _mm_and_si128(_mm_srli_epi16(x, 4), AND_MASK))));
    }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Reverse Bits in 128-Bit Integer.
+   /// Requires ARM64 NEON.
+   /// </summary>
+   static INLINE uint32x4_t bitswap128(uint32x4_t x)
+   {
+      x = vreinterpretq_u32_u8(vrbitq_u8(vreinterpretq_u8_u32(x)));
+      return CppCore::byteswap128(x);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
