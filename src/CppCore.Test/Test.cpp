@@ -253,6 +253,7 @@ int main()
    TEST(CppCore::Test::BitOps::testzero128,         "testzero128:      ", std::endl);
    TEST(CppCore::Test::BitOps::testzero256,         "testzero256:      ", std::endl);
    TEST(CppCore::Test::BitOps::testzero512,         "testzero512:      ", std::endl);
+   TEST(CppCore::Test::BitOps::bitwise128,          "bitwise128:       ", std::endl);
    TEST(CppCore::Test::BitOps::shld32,              "shld32:           ", std::endl);
    TEST(CppCore::Test::BitOps::shld64,              "shld64:           ", std::endl);
    TEST(CppCore::Test::BitOps::shl,                 "shl:              ", std::endl);
@@ -299,12 +300,15 @@ int main()
    TEST(CppCore::Test::BitOps::bytedup16,           "bytedup16:        ", std::endl);
    TEST(CppCore::Test::BitOps::bytedup32,           "bytedup32:        ", std::endl);
    TEST(CppCore::Test::BitOps::bytedup64,           "bytedup64:        ", std::endl);
+   TEST(CppCore::Test::BitOps::bytedup128,          "bytedup128:       ", std::endl);
    TEST(CppCore::Test::BitOps::loadr16,             "loadr16:          ", std::endl);
    TEST(CppCore::Test::BitOps::loadr32,             "loadr32:          ", std::endl);
    TEST(CppCore::Test::BitOps::loadr64,             "loadr64:          ", std::endl);
+   TEST(CppCore::Test::BitOps::loadr128,            "loadr128:         ", std::endl);
    TEST(CppCore::Test::BitOps::storer16,            "storer16:         ", std::endl);
    TEST(CppCore::Test::BitOps::storer32,            "storer32:         ", std::endl);
    TEST(CppCore::Test::BitOps::storer64,            "storer64:         ", std::endl);
+   TEST(CppCore::Test::BitOps::storer128,           "storer128:        ", std::endl);
    TEST(CppCore::Test::BitOps::bitswap8,            "bitswap8:         ", std::endl);
    TEST(CppCore::Test::BitOps::bitswap16,           "bitswap16:        ", std::endl);
    TEST(CppCore::Test::BitOps::bitswap32,           "bitswap32:        ", std::endl);
