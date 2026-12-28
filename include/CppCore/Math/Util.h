@@ -3059,19 +3059,20 @@ namespace CppCore
          assert((void*)&a != (void*)&r);
          uint64_t* ap = (uint64_t*)&a;
          uint64_t* rp = (uint64_t*)&r;
-         uint64_t  tl, th, k;
+         uint64_t  tl, th, ta, k;
          uint8_t   c;
          for (size_t i = NA+NA; i < NR; i++)
             rp[i] = 0ULL;
          // calculate one triangle
+         ta = ap[0];
          rp[0] = 0ULL;
          if (NA > 1 && NR > 1)
-            CppCore::umul128(ap[0], ap[1], rp[1], k);
+            CppCore::umul128(ta, ap[1], rp[1], k);
          else
             k = 0ULL;
          for (size_t j = 2; j < MIN(NA,NR); j++)
          {
-            CppCore::umul128(ap[0], ap[j], tl, th);
+            CppCore::umul128(ta, ap[j], tl, th);
             c = 0;
             CppCore::addcarry64(tl, k, rp[j], c);
             CppCore::addcarry64(th, 0ULL, k, c);
@@ -3080,10 +3081,11 @@ namespace CppCore
             rp[NA] = k;
          for (size_t i = 1; i < NA && 2*i+1 < NR; i++)
          {
+            ta = ap[i];
             k = 0ULL;
             for (size_t j = i+1; j < NA && i+j < NR; j++)
             {
-               CppCore::umul128(ap[i], ap[j], tl, th);
+               CppCore::umul128(ta, ap[j], tl, th);
                c = 0;
                CppCore::addcarry64(tl, rp[i+j], tl, c);
                CppCore::addcarry64(th, 0ULL, th, c);
@@ -3116,19 +3118,20 @@ namespace CppCore
          assert((void*)&a != (void*)&r);
          uint32_t* ap = (uint32_t*)&a;
          uint32_t* rp = (uint32_t*)&r;
-         uint32_t  tl, th, k;
+         uint32_t  tl, th, ta, k;
          uint8_t   c;
          for (size_t i = NA+NA; i < NR; i++)
             rp[i] = 0U;
          // calculate one triangle
+         ta = ap[0];
          rp[0] = 0U;
          if (NA > 1 && NR > 1)
-            CppCore::umul64(ap[0], ap[1], rp[1], k);
+            CppCore::umul64(ta, ap[1], rp[1], k);
          else
             k = 0U;
          for (size_t j = 2; j < MIN(NA,NR); j++)
          {
-            CppCore::umul64(ap[0], ap[j], tl, th);
+            CppCore::umul64(ta, ap[j], tl, th);
             c = 0;
             CppCore::addcarry32(tl, k, rp[j], c);
             CppCore::addcarry32(th, 0ULL, k, c);
@@ -3137,10 +3140,11 @@ namespace CppCore
             rp[NA] = k;
          for (size_t i = 1; i < NA && 2*i+1 < NR; i++)
          {
+            ta = ap[i];
             k = 0ULL;
             for (size_t j = i+1; j < NA && i+j < NR; j++)
             {
-               CppCore::umul64(ap[i], ap[j], tl, th);
+               CppCore::umul64(ta, ap[j], tl, th);
                c = 0;
                CppCore::addcarry32(tl, rp[i+j], tl, c);
                CppCore::addcarry32(th, 0ULL, th, c);
