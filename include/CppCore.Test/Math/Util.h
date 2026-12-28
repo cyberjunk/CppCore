@@ -376,6 +376,54 @@ namespace CppCore { namespace Test { namespace Math
          return true;
       }
 
+      template<typename T, typename ADD>
+      INLINE static bool addcarryx(ADD add)
+      {
+         T a[68], b[68], r[68];
+         for (size_t n = 0; n < 68; n++)
+         {
+            for (size_t i = 0; i <= n; i++)
+            {
+               a[i] = (T)-1;
+               b[i] = 0;
+               r[i] = 1;
+            }
+            // Propagate carry through every word.
+            uint8_t c = 1;
+            add(a, b, r, n, c);
+            if (c != 1 || r[n] != 1) return false;
+            for (size_t i = 0; i < n; i++)
+               if (r[i] != 0) return false;
+            if (!n) continue;
+
+            b[0] = 1;
+            c = 0;
+            add(a, b, b, n, c);
+            if (c != 1 || b[n] != 0) return false;
+            for (size_t i = 0; i < n; i++)
+               if (b[i] != 0) return false;
+
+            c = 0;
+            add(a, a, a, n, c);
+            if (c != 1 || a[0] != (T)-2 || a[n] != (T)-1) return false;
+            for (size_t i = 1; i < n; i++)
+               if (a[i] != (T)-1) return false;
+
+            // Stop the carry at the most significant word.
+            a[n-1] = 0;
+            b[0] = 2;
+            c = 0;
+            add(a, b, a, n, c);
+            if (c != 0 || a[n-1] != (n == 1 ? 2U : 1U)) return false;
+            for (size_t i = 0; i+1 < n; i++)
+               if (a[i] != 0) return false;
+         }
+         return true;
+      }
+
+      INLINE static bool addcarry32x() { return addcarryx<uint32_t>(CppCore::addcarry32x); }
+      INLINE static bool addcarry64x() { return addcarryx<uint64_t>(CppCore::addcarry64x); }
+
       INLINE static bool addcarry()
       {
          uint8_t  c;
@@ -776,6 +824,22 @@ namespace CppCore { namespace Test { namespace Math
 
       INLINE static bool umod()
       {
+      #if defined(CPPCORE_CPU_64BIT)
+         // 2^128 modulo divisors on either side of the 32-bit fast path.
+         const uint64_t a[3] = { 0, 0, 1 };
+         if (CppCore::umod128_64x(a, UINT32_MAX, 3) != 1) return false;
+         if (CppCore::umod128_64x(a, 0x100000000ULL, 3) != 0) return false;
+         if (CppCore::umod128_64x(a, UINT64_MAX, 3) != 1) return false;
+
+         // (2^128 - 1) / (2^64 + 1) = 2^64 - 1, remainder zero.
+         const uint64_t u64[2] = { UINT64_MAX, UINT64_MAX };
+         const uint64_t v64[2] = { 1, 1 };
+         uint64_t q64[2], r64[2];
+         if (!CppCore::udivmod(q64, r64, u64, v64)) return false;
+         if (q64[0] != UINT64_MAX || q64[1] || r64[0] || r64[1]) return false;
+         CppCore::umod(r64, u64, v64);
+         if (r64[0] || r64[1]) return false;
+      #endif
          // Equal high limbs saturate the quotient estimate. Test both carry outcomes.
          constexpr size_t H = (SIZE_MAX >> 1) + 1;
          struct Dividend { size_t lo, mid, hi; };
@@ -1074,7 +1138,7 @@ namespace CppCore { namespace Test { namespace Math
 
       INLINE static bool udivmod128_64()
       {
-      #if defined(CPPCORE_CPU_X64)
+      #if defined(CPPCORE_CPU_64BIT)
          uint64_t q, r;
          CppCore::udivmod128_64(0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000001ULL, q, r); if (q != 0x0000000000000000ULL || r != 0x0000000000000000ULL) return false;
          CppCore::udivmod128_64(0x0000000000000000ULL, 0x0000000000000001ULL, 0x0000000000000001ULL, q, r); if (q != 0x0000000000000001ULL || r != 0x0000000000000000ULL) return false;
@@ -1086,10 +1150,35 @@ namespace CppCore { namespace Test { namespace Math
          CppCore::udivmod128_64(0x7FFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL, 0x8000000000000000ULL, q, r); if (q != 0xFFFFFFFFFFFFFFFFULL || r != 0x7FFFFFFFFFFFFFFFULL) return false;
          CppCore::udivmod128_64(0x7FFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL, q, r); if (q != 0x8000000000000000ULL || r != 0x7FFFFFFFFFFFFFFFULL) return false;
          CppCore::udivmod128_64(0x0000000000000001ULL, 0xFFFFFFFFFFFFFFFFULL, 0x0000000000000002ULL, q, r); if (q != 0xFFFFFFFFFFFFFFFFULL || r != 0x0000000000000001ULL) return false;
-         return true;
-      #else
-         return true;
+         CppCore::udivmod128_64(0x0000000100000000ULL, 0x0000000000000000ULL, 0x0000000100000001ULL, q, r); if (q != 0xFFFFFFFF00000000ULL || r != 0x0000000100000000ULL) return false;
+         CppCore::udivmod128_64(0x400000007FFFFFFFULL, 0x0000000000000000ULL, 0x80000000FFFFFFFFULL, q, r); if (q != 0x7FFFFFFFFFFFFFFFULL || r != 0x00000000FFFFFFFFULL) return false;
+         CppCore::udivmod128_64(0x80000000FFFFFFFEULL, 0x0000000000000000ULL, 0x80000000FFFFFFFFULL, q, r); if (q != 0xFFFFFFFFFFFFFFFEULL || r != 0x00000001FFFFFFFEULL) return false;
+         CppCore::udivmod128_64(0xFFFFFFFFFFFFFFFEULL, 0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL, q, r); if (q != 0xFFFFFFFFFFFFFFFFULL || r != 0xFFFFFFFFFFFFFFFEULL) return false;
+
+         // 2^128 / 3 propagates a remainder through both lower words.
+         uint64_t a[3] = { 0, 0, 1 };
+         uint64_t v[3];
+         CppCore::udivmod128_64x(a, 3, v, r, 3);
+         if (v[0] != 0x5555555555555555ULL || v[1] != v[0] || v[2] != 0 || r != 1) return false;
+         if (CppCore::udivmod128_64x_testzero(a, 3, a, r, 3)) return false;
+         if (a[0] != v[0] || a[1] != v[1] || a[2] != v[2] || r != 1) return false;
+         a[0] = 2; a[1] = 0;
+         if (!CppCore::udivmod128_64x_testzero(a, 3, v, r, 3)) return false;
+         if (v[0] != 0 || v[1] != 0 || v[2] != 0 || r != 2) return false;
+
+         // Check both sides of the 32-bit divisor boundary, including a high-half-only quotient.
+         a[0] = 0xFFFFFFFFFFFFFFFEULL;
+         r = UINT64_MAX;
+         CppCore::udivmod128_64x(a, UINT32_MAX, v, r, 1);
+         if (v[0] != 0x100000000ULL || r != 0xFFFFFFFEULL) return false;
+         if (CppCore::udivmod128_64x_testzero(a, UINT32_MAX, v, r, 1)) return false;
+         if (v[0] != 0x100000000ULL || r != 0xFFFFFFFEULL) return false;
+         if (CppCore::udivmod128_64x_testzero(a, 0x100000000ULL, v, r, 1)) return false;
+         if (v[0] != UINT32_MAX || r != 0xFFFFFFFEULL) return false;
+         CppCore::udivmod128_64x(a, 0x100000000ULL, a, r, 1);
+         if (a[0] != UINT32_MAX || r != 0xFFFFFFFEULL) return false;
       #endif
+         return true;
       }
 
       INLINE static bool udivmod128_128()
@@ -1651,6 +1740,8 @@ namespace CppCore { namespace Test { namespace VS { namespace Math {
       TEST_METHOD(ADDCARRY16)       { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry16()); }
       TEST_METHOD(ADDCARRY32)       { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry32()); }
       TEST_METHOD(ADDCARRY64)       { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry64()); }
+      TEST_METHOD(ADDCARRY32X)      { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry32x()); }
+      TEST_METHOD(ADDCARRY64X)      { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry64x()); }
       TEST_METHOD(ADDCARRY)         { Assert::AreEqual(true, CppCore::Test::Math::Util::addcarry()); }
       TEST_METHOD(SUBBORROW8)       { Assert::AreEqual(true, CppCore::Test::Math::Util::subborrow8()); }
       TEST_METHOD(SUBBORROW16)      { Assert::AreEqual(true, CppCore::Test::Math::Util::subborrow16()); }

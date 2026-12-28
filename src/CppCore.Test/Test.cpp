@@ -253,6 +253,7 @@ int main()
    TEST(CppCore::Test::BitOps::testzero128,         "testzero128:      ", std::endl);
    TEST(CppCore::Test::BitOps::testzero256,         "testzero256:      ", std::endl);
    TEST(CppCore::Test::BitOps::testzero512,         "testzero512:      ", std::endl);
+   TEST(CppCore::Test::BitOps::bitwise128,          "bitwise128:       ", std::endl);
    TEST(CppCore::Test::BitOps::shld32,              "shld32:           ", std::endl);
    TEST(CppCore::Test::BitOps::shld64,              "shld64:           ", std::endl);
    TEST(CppCore::Test::BitOps::shl,                 "shl:              ", std::endl);
@@ -269,6 +270,7 @@ int main()
    TEST(CppCore::Test::BitOps::popcnt16,            "popcnt16:         ", std::endl);
    TEST(CppCore::Test::BitOps::popcnt32,            "popcnt32:         ", std::endl);
    TEST(CppCore::Test::BitOps::popcnt64,            "popcnt64:         ", std::endl);
+   TEST(CppCore::Test::BitOps::popcnt128,           "popcnt128:        ", std::endl);
    TEST(CppCore::Test::BitOps::popcnt,              "popcnt:           ", std::endl);
    TEST(CppCore::Test::BitOps::tzcnt8,              "tzcnt8:           ", std::endl);
    TEST(CppCore::Test::BitOps::tzcnt16,             "tzcnt16:          ", std::endl);
@@ -299,12 +301,15 @@ int main()
    TEST(CppCore::Test::BitOps::bytedup16,           "bytedup16:        ", std::endl);
    TEST(CppCore::Test::BitOps::bytedup32,           "bytedup32:        ", std::endl);
    TEST(CppCore::Test::BitOps::bytedup64,           "bytedup64:        ", std::endl);
+   TEST(CppCore::Test::BitOps::bytedup128,          "bytedup128:       ", std::endl);
    TEST(CppCore::Test::BitOps::loadr16,             "loadr16:          ", std::endl);
    TEST(CppCore::Test::BitOps::loadr32,             "loadr32:          ", std::endl);
    TEST(CppCore::Test::BitOps::loadr64,             "loadr64:          ", std::endl);
+   TEST(CppCore::Test::BitOps::loadr128,            "loadr128:         ", std::endl);
    TEST(CppCore::Test::BitOps::storer16,            "storer16:         ", std::endl);
    TEST(CppCore::Test::BitOps::storer32,            "storer32:         ", std::endl);
    TEST(CppCore::Test::BitOps::storer64,            "storer64:         ", std::endl);
+   TEST(CppCore::Test::BitOps::storer128,           "storer128:        ", std::endl);
    TEST(CppCore::Test::BitOps::bitswap8,            "bitswap8:         ", std::endl);
    TEST(CppCore::Test::BitOps::bitswap16,           "bitswap16:        ", std::endl);
    TEST(CppCore::Test::BitOps::bitswap32,           "bitswap32:        ", std::endl);
@@ -361,6 +366,8 @@ int main()
    TEST(CppCore::Test::Math::Util::addcarry16,      "addcarry16:       ", std::endl);
    TEST(CppCore::Test::Math::Util::addcarry32,      "addcarry32:       ", std::endl);
    TEST(CppCore::Test::Math::Util::addcarry64,      "addcarry64:       ", std::endl);
+   TEST(CppCore::Test::Math::Util::addcarry32x,     "addcarry32x:      ", std::endl);
+   TEST(CppCore::Test::Math::Util::addcarry64x,     "addcarry64x:      ", std::endl);
    TEST(CppCore::Test::Math::Util::addcarry,        "addcarry:         ", std::endl);
    TEST(CppCore::Test::Math::Util::subborrow8,      "subborrow8:       ", std::endl);
    TEST(CppCore::Test::Math::Util::subborrow16,     "subborrow16:      ", std::endl);
