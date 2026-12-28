@@ -3683,6 +3683,18 @@ namespace CppCore
    {
       return CppCore::lzcnt32(bytemaskequal128(v, _mm_setzero_si128())) - 16U;
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns index (0-15) of first 0x00 byte in 128-Bit integer or 16 if none found (counted from left).
+   /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
+   /// </summary>
+   static INLINE uint32_t zbyteidxl128(const uint32x4_t& v)
+   {
+      const uint8x16_t eq = vceqq_u8(vreinterpretq_u8_u32(v), vdupq_n_u8(0U));
+      // Keep four bits per byte by narrowing each pair of comparison results.
+      const uint8x8_t mask = vshrn_n_u16(vreinterpretq_u16_u8(eq), 4);
+      return CppCore::lzcnt64(vget_lane_u64(vreinterpret_u64_u8(mask), 0)) >> 2;
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3733,12 +3745,24 @@ namespace CppCore
 
 #if defined(CPPCORE_CPUFEAT_SSE2)
    /// <summary>
-   /// Returns index (0-15) of first 0x00 byte in 128-Bit integer or 32 if none found (counted from right).
+   /// Returns index (0-15) of first 0x00 byte in 128-Bit integer or 16 if none found (counted from right).
    /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
    /// </summary>
    static INLINE uint32_t zbyteidxr128(const __m128i& v)
    {
-      return CppCore::tzcnt32(CppCore::bytemaskequal128(v, _mm_setzero_si128()));
+      return CppCore::tzcnt32(CppCore::bytemaskequal128(v, _mm_setzero_si128()) | 0x10000U);
+   }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns index (0-15) of first 0x00 byte in 128-Bit integer or 16 if none found (counted from right).
+   /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
+   /// </summary>
+   static INLINE uint32_t zbyteidxr128(const uint32x4_t& v)
+   {
+      const uint8x16_t eq = vceqq_u8(vreinterpretq_u8_u32(v), vdupq_n_u8(0U));
+      // Keep four bits per byte by narrowing each pair of comparison results.
+      const uint8x8_t mask = vshrn_n_u16(vreinterpretq_u16_u8(eq), 4);
+      return CppCore::tzcnt64(vget_lane_u64(vreinterpret_u64_u8(mask), 0)) >> 2;
    }
 #endif
 
@@ -3793,6 +3817,15 @@ namespace CppCore
    {
       return CppCore::lzcnt32(bytemaskequal128(v, _mm_set1_epi8(c))) - 16U;
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns index (0-15) of first c byte in 128-Bit integer or 16 if none found (counted from left).
+   /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
+   /// </summary>
+   static INLINE uint32_t byteidxl128(const uint32x4_t& v, const char c)
+   {
+      return CppCore::zbyteidxl128(CppCore::xor128(v, CppCore::bytedup128(c)));
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3841,12 +3874,21 @@ namespace CppCore
 
 #if defined(CPPCORE_CPUFEAT_SSE2)
    /// <summary>
-   /// Returns index (0-15) of first c byte in 128-Bit integer or 32 if none found (counted from right).
+   /// Returns index (0-15) of first c byte in 128-Bit integer or 16 if none found (counted from right).
    /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
    /// </summary>
    static INLINE uint32_t byteidxr128(const __m128i& v, const char c)
    {
-      return CppCore::tzcnt32(bytemaskequal128(v, _mm_set1_epi8(c)));
+      return CppCore::tzcnt32(CppCore::bytemaskequal128(v, _mm_set1_epi8(c)) | 0x10000U);
+   }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns index (0-15) of first c byte in 128-Bit integer or 16 if none found (counted from right).
+   /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
+   /// </summary>
+   static INLINE uint32_t byteidxr128(const uint32x4_t& v, const char c)
+   {
+      return CppCore::zbyteidxr128(CppCore::xor128(v, CppCore::bytedup128(c)));
    }
 #endif
 

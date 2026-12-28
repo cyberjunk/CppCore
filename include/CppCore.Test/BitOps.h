@@ -1554,8 +1554,10 @@ namespace CppCore { namespace Test
             CppCore::zbyteidxr128(_mm_set_epi64x(0xFFFF00FFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == 13ULL &&
             CppCore::zbyteidxr128(_mm_set_epi64x(0xFF00FFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == 14ULL &&
             CppCore::zbyteidxr128(_mm_set_epi64x(0x00FFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == 15ULL &&
-            CppCore::zbyteidxr128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == 32ULL &&
-            CppCore::zbyteidxr128(_mm_set_epi64x(0xF00FF00FF00FF00FULL, 0xF00FF00FF00FF00FULL)) == 32ULL;
+            CppCore::zbyteidxr128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == 16ULL &&
+            CppCore::zbyteidxr128(_mm_set_epi64x(0xF00FF00FF00FF00FULL, 0xF00FF00FF00FF00FULL)) == 16ULL;
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         return CppCore::zbyteidxr128(vdupq_n_u32(0xFFFFFFFFU)) == 16U;
       #else
          return true;
       #endif
@@ -1910,8 +1912,10 @@ namespace CppCore { namespace Test
             CppCore::byteidxr128(_mm_set_epi64x(0xFFFFABFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), (char)0xAB) == 13ULL &&
             CppCore::byteidxr128(_mm_set_epi64x(0xFFABFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), (char)0xAB) == 14ULL &&
             CppCore::byteidxr128(_mm_set_epi64x(0xABFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), (char)0xAB) == 15ULL &&
-            CppCore::byteidxr128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), (char)0xAB) == 32ULL &&
-            CppCore::byteidxr128(_mm_set_epi64x(0xFABFFABFFABFFABFULL, 0xFABFFABFFABFFABFULL), (char)0xAB) == 32ULL;
+            CppCore::byteidxr128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), (char)0xAB) == 16ULL &&
+            CppCore::byteidxr128(_mm_set_epi64x(0xFABFFABFFABFFABFULL, 0xFABFFABFFABFFABFULL), (char)0xAB) == 16ULL;
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         return CppCore::byteidxr128(vdupq_n_u32(0xFFFFFFFFU), (char)0xAB) == 16U;
       #else
          return true;
       #endif
