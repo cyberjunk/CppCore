@@ -3079,11 +3079,12 @@ namespace CppCore
          }
          if constexpr (NA < NR)
             rp[NA] = k;
-         for (size_t i = 1; i < NA && 2*i+1 < NR; i++)
+         for (size_t i = 1; i < MIN(NA,NR/2); i++)
          {
             ta = ap[i];
             k = 0ULL;
-            for (size_t j = i+1; j < NA && i+j < NR; j++)
+            const size_t end = MIN(NA,NR-i);
+            for (size_t j = i+1; j < end; j++)
             {
                CppCore::umul128(ta, ap[j], tl, th);
                c = 0;
@@ -3139,11 +3140,12 @@ namespace CppCore
          }
          if constexpr (NA < NR)
             rp[NA] = k;
-         for (size_t i = 1; i < NA && 2*i+1 < NR; i++)
+         for (size_t i = 1; i < MIN(NA,NR/2); i++)
          {
             ta = ap[i];
             k = 0ULL;
-            for (size_t j = i+1; j < NA && i+j < NR; j++)
+            const size_t end = MIN(NA,NR-i);
+            for (size_t j = i+1; j < end; j++)
             {
                CppCore::umul64(ta, ap[j], tl, th);
                c = 0;
