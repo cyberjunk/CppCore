@@ -1252,6 +1252,14 @@ namespace CppCore
    {
       return _mm_or_si128(x, y);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x | y for 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32x4_t or128(const uint32x4_t& x, const uint32x4_t& y)
+   {
+      return vorrq_u32(x, y);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -1297,7 +1305,7 @@ namespace CppCore
          *pz32  = CppCore::or32 (*px32,  *py32); ,
          *pz16  = CppCore::or16 (*px16,  *py16); ,
          *pz8   = CppCore::or8  (*px8,   *py8);)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_XYZ(x, y, z, true, true, true,
          CPPCORE_CHUNK_STORE128(UINT, pz128, CppCore::or128(CPPCORE_CHUNK_LOAD128(UINT, px128), CPPCORE_CHUNK_LOAD128(UINT, py128)));,
          *pz64  = CppCore::or64 (*px64,  *py64); ,
@@ -1389,6 +1397,14 @@ namespace CppCore
    {
       return _mm_xor_si128(x, y);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x ^ y for 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32x4_t xor128(const uint32x4_t& x, const uint32x4_t& y)
+   {
+      return veorq_u32(x, y);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -1434,7 +1450,7 @@ namespace CppCore
          *pz32  = CppCore::xor32 (*px32,  *py32); ,
          *pz16  = CppCore::xor16 (*px16,  *py16); ,
          *pz8   = CppCore::xor8  (*px8,   *py8);)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_XYZ(x, y, z, true, true, true,
          CPPCORE_CHUNK_STORE128(UINT, pz128, CppCore::xor128(CPPCORE_CHUNK_LOAD128(UINT, px128), CPPCORE_CHUNK_LOAD128(UINT, py128)));,
          *pz64  = CppCore::xor64 (*px64,  *py64); ,
@@ -1526,6 +1542,14 @@ namespace CppCore
    {
       return _mm_and_si128(x, y);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x & y for 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32x4_t and128(const uint32x4_t& x, const uint32x4_t& y)
+   {
+      return vandq_u32(x, y);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -1571,7 +1595,7 @@ namespace CppCore
          *pz32  = CppCore::and32 (*px32,  *py32); ,
          *pz16  = CppCore::and16 (*px16,  *py16); ,
          *pz8   = CppCore::and8  (*px8,   *py8);)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_XYZ(x, y, z, true, true, true,
          CPPCORE_CHUNK_STORE128(UINT, pz128, CppCore::and128(CPPCORE_CHUNK_LOAD128(UINT, px128), CPPCORE_CHUNK_LOAD128(UINT, py128)));,
          *pz64  = CppCore::and64 (*px64,  *py64); ,
@@ -1663,6 +1687,14 @@ namespace CppCore
    {
       return _mm_xor_si128(x, _mm_set1_epi64x(-1LL));
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns ~x for 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32x4_t not128(const uint32x4_t& x)
+   {
+      return vmvnq_u32(x);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -1708,7 +1740,7 @@ namespace CppCore
          *py32  = CppCore::not32 (*px32); ,
          *py16  = CppCore::not16 (*px16); ,
          *py8   = CppCore::not8  (*px8);)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_XY(x, y, true, true,
          CPPCORE_CHUNK_STORE128(UINT, py128, CppCore::not128(CPPCORE_CHUNK_LOAD128(UINT, px128)));,
          *py64  = CppCore::not64 (*px64); ,
