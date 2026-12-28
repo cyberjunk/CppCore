@@ -3021,9 +3021,10 @@ namespace CppCore
    /// Simple Squaring (a*a=r) in O((n*n)/2) automatically selecting 64-Bit or 32-Bit operations and chunks.
    /// Calculates all bits of r, performing a full wide multiplication if sizeof(r) larger-equal sizeof(a)+sizeof(a).
    /// This exploits the fact that a large number of pairwise products (triangles) are identical when squaring.
+   /// The primary template requires non-overlapping input and output storage.
    /// </summary>
    template<typename UINT1, typename UINT2>
-   INLINE static void usquare(const UINT1& a, UINT2& r)
+   INLINE static void usquare(const UINT1& __restrict a, UINT2& __restrict r)
    {
       static_assert(sizeof(UINT1) != 0 && sizeof(UINT2) != 0);
       if      constexpr (sizeof(UINT1) < sizeof(size_t)) { CppCore::umul((size_t)a, (size_t)a, r); }
