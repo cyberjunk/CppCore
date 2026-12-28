@@ -1002,6 +1002,14 @@ namespace CppCore
    {
       x = _mm_setzero_si128();
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Sets x = 0
+   /// </summary>
+   static INLINE void clear128(uint32x4_t& x)
+   {
+      x = vdupq_n_u32(0U);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -1061,7 +1069,7 @@ namespace CppCore
          CppCore::clear16 (*px16); ,
          CppCore::clear8  (*px8);)
    #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
-      constexpr uint32x4_t ZERO128 = { 0ULL, 0ULL };
+      const uint32x4_t ZERO128 = vdupq_n_u32(0U);
       CPPCORE_CHUNK_PROCESS128_X(x, true,
          CPPCORE_CHUNK_STORE128(UINT, px128, ZERO128);,
          CppCore::clear64 (*px64); ,
