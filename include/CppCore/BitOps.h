@@ -631,6 +631,22 @@ namespace CppCore
    {
       return (uint32_t)_mm_movemask_epi8(_mm_cmpeq_epi8(v1, v2));
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns a bit set to 1 for each equal byte in v1 and v2 (16 Bytes input -> 16 Bits return).
+   /// For instance, returns 0xFFFF if all equal, 0x0000 if none. Requires NEON.
+   /// </summary>
+   INLINE static uint32_t bytemaskequal128(const uint32x4_t& v1, const uint32x4_t& v2)
+   {
+      const uint8x16_t MASK = { 1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128 };
+      const uint8x16_t eq = vceqq_u8(vreinterpretq_u8_u32(v1), vreinterpretq_u8_u32(v2));
+      // Sum distinct bit weights within each group of eight bytes.
+      const uint8x16_t bits = vandq_u8(eq, MASK);
+      uint8x8_t t = vpadd_u8(vget_low_u8(bits), vget_high_u8(bits));
+      t = vpadd_u8(t, t);
+      t = vpadd_u8(t, t);
+      return vget_lane_u16(vreinterpret_u16_u8(t), 0);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
