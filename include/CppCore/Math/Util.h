@@ -3101,8 +3101,9 @@ namespace CppCore
          CppCore::addcarry64x(rp, rp, rp, MIN(NA+NA,NR), c);
          // add diagonal terms
          c = 0;
-         for (size_t i=0, j=0; i<NA && j<NR; i++, j+=2)
+         for (size_t i = 0; i < MIN(NA, (NR+1)/2); i++)
          {
+            const size_t j = 2*i;
             CppCore::umul128(ap[i], ap[i], tl, th);
             CppCore::addcarry64(rp[j], tl, rp[j], c);
             if (j+1 < NR)
@@ -3160,8 +3161,9 @@ namespace CppCore
          CppCore::addcarry32x(rp, rp, rp, MIN(NA+NA,NR), c);
          // add diagonal terms
          c = 0;
-         for (size_t i=0, j=0; i<NA && j<NR; i++, j+=2)
+         for (size_t i = 0; i < MIN(NA, (NR+1)/2); i++)
          {
+            const size_t j = 2*i;
             CppCore::umul64(ap[i], ap[i], tl, th);
             CppCore::addcarry32(rp[j], tl, rp[j], c);
             if (j+1 < NR)
