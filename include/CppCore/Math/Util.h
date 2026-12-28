@@ -2275,7 +2275,7 @@ namespace CppCore
    {
       assert(b != 0U);
       assert(n64 != 0U);
-   #if !defined(CPPCORE_CPU_X64) && CPPCORE_ENDIANESS_LITTLE
+   #if !defined(CPPCORE_CPU_X64)
       if (b <= UINT32_MAX && n64 <= UINT32_MAX/2U)
       {
          uint32_t r32;
@@ -2297,7 +2297,7 @@ namespace CppCore
    {
       assert(b != 0U);
       assert(n64 != 0U);
-   #if !defined(CPPCORE_CPU_X64) && CPPCORE_ENDIANESS_LITTLE
+   #if !defined(CPPCORE_CPU_X64)
       if (b <= UINT32_MAX && n64 <= UINT32_MAX/2U)
       {
          uint32_t r32;
@@ -3377,7 +3377,7 @@ namespace CppCore
       static_assert(sizeof(UINT1) >= sizeof(UINT2));
       assert(&q != &u && &r != &v);
       CppCore::clear(q);
-   #if defined(CPPCORE_CPU_X64)
+   #if defined(CPPCORE_CPU_64BIT)
       if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0)
       {
          // using 64-bit chunks
@@ -3586,16 +3586,20 @@ namespace CppCore
       return r;
    }
 
-#if defined(CPPCORE_CPU_X64)
+#if defined(CPPCORE_CPU_64BIT)
    /// <summary>
    /// Modulo (a%b=r) with a n64 multiples of 64-Bit and b and r exactly 64-Bit.
    /// </summary>
    INLINE static uint64_t umod128_64x(const uint64_t* a, uint64_t b, const uint32_t n64)
    {
-      uint64_t q;
-      uint64_t r = 0ULL;
       assert(b != 0U);
       assert(n64 != 0U);
+   #if !defined(CPPCORE_CPU_X64)
+      if (b <= UINT32_MAX && n64 <= UINT32_MAX/2U)
+         return CppCore::umod64_32x((const uint32_t*)a, (uint32_t)b, n64*2U);
+   #endif
+      uint64_t q;
+      uint64_t r = 0ULL;
       for (uint32_t i = n64-1U; i != 0xFFFFFFFFU; i--)
          CppCore::udivmod128_64(r, a[i], b, q, r);
       return r;
@@ -3640,13 +3644,13 @@ namespace CppCore
          Padded<UINT2> tv(v);
          CppCore::umod(r, u, tv, mem);
       }
-   #if defined(CPPCORE_CPU_X64)
+   #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8 && sizeof(UINT3) % 8 == 0)
       {
          if constexpr (sizeof(UINT3) > 8)
             CppCore::clear(r);
          constexpr uint32_t N64 = sizeof(UINT1) / 8;
-         *(uint64_t*)&r = CppCore::umod128_64x((uint64_t*)&u, v, N64);
+         *(uint64_t*)&r = CppCore::umod128_64x((const uint64_t*)&u, *(const uint64_t*)&v, N64);
       }
    #endif
       else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
@@ -3656,7 +3660,7 @@ namespace CppCore
          constexpr uint32_t N32 = sizeof(UINT1) / 4;
          *(uint32_t*)&r = CppCore::umod64_32x((uint32_t*)&u, v, N32);
       }
-   #if defined(CPPCORE_CPU_X64)
+   #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0 && sizeof(UINT3) % 8 == 0)
       {
          // using 64-bit chunks

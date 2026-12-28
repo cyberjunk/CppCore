@@ -824,6 +824,22 @@ namespace CppCore { namespace Test { namespace Math
 
       INLINE static bool umod()
       {
+      #if defined(CPPCORE_CPU_64BIT)
+         // 2^128 modulo divisors on either side of the 32-bit fast path.
+         const uint64_t a[3] = { 0, 0, 1 };
+         if (CppCore::umod128_64x(a, UINT32_MAX, 3) != 1) return false;
+         if (CppCore::umod128_64x(a, 0x100000000ULL, 3) != 0) return false;
+         if (CppCore::umod128_64x(a, UINT64_MAX, 3) != 1) return false;
+
+         // (2^128 - 1) / (2^64 + 1) = 2^64 - 1, remainder zero.
+         const uint64_t u64[2] = { UINT64_MAX, UINT64_MAX };
+         const uint64_t v64[2] = { 1, 1 };
+         uint64_t q64[2], r64[2];
+         if (!CppCore::udivmod(q64, r64, u64, v64)) return false;
+         if (q64[0] != UINT64_MAX || q64[1] || r64[0] || r64[1]) return false;
+         CppCore::umod(r64, u64, v64);
+         if (r64[0] || r64[1]) return false;
+      #endif
          // Equal high limbs saturate the quotient estimate. Test both carry outcomes.
          constexpr size_t H = (SIZE_MAX >> 1) + 1;
          struct Dividend { size_t lo, mid, hi; };
