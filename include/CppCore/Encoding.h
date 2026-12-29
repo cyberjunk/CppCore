@@ -471,6 +471,27 @@ namespace CppCore
                len  -= 8U;
             } while (len >= 8U);
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) && defined(CPPCORE_CPU_ARM64)
+         if (len >= 8U)
+         {
+            // The low digits of the first 16 pairs form the alphabet.
+            const uint8x16_t digits = vld2q_u8((const uint8_t*)TABLE).val[1];
+            dec = reverse ? 8 : 0;
+            inc = reverse ? 0 : 8;
+            do
+            {
+               in8 -= dec;
+               uint8x8_t v = vld1_u8(in8);
+               if (reverse) v = vrev64_u8(v);
+               uint8x8x2_t pair;
+               pair.val[0] = vqtbl1_u8(digits, vshr_n_u8(v, 4));
+               pair.val[1] = vqtbl1_u8(digits, vand_u8(v, vdup_n_u8(15)));
+               vst2_u8(out8, pair);
+               out8 += 16U;
+               in8  += inc;
+               len  -= 8U;
+            } while (len >= 8U);
+         }
       #endif
          dec = reverse ? 1 : 0;
          inc = reverse ? 0 : 1;
@@ -555,6 +576,31 @@ namespace CppCore
             if (_mm_movemask_epi8(err) != 0)
                return false;
          #endif
+         }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) && defined(CPPCORE_CPU_ARM64)
+         if (len >= 16U)
+         {
+            // All hex digits fit in a 64-byte window starting at '0'.
+            const uint8x16x4_t digits = vld1q_u8_x4(&HEX2BIN['0']);
+            const uint8x8_t invalid = vdup_n_u8(0xFF);
+            const uint8x8_t base = vdup_n_u8('0');
+            uint8x8_t err = vdup_n_u8(0);
+            dec = reverse ? 16 : 0;
+            inc = reverse ? 0 : 16;
+            do
+            {
+               in -= dec;
+               const uint8x8x2_t pair = vld2_u8((const uint8_t*)in);
+               const uint8x8_t hi = vqtbx4_u8(invalid, digits, vsub_u8(pair.val[0], base));
+               const uint8x8_t lo = vqtbx4_u8(invalid, digits, vsub_u8(pair.val[1], base));
+               err = vorr_u8(err, vorr_u8(hi, lo));
+               const uint8x8_t v = vsli_n_u8(lo, hi, 4);
+               vst1_u8(p, reverse ? vrev64_u8(v) : v);
+               p   += 8U;
+               in  += inc;
+               len -= 16U;
+            } while (len >= 16U);
+            if (vmaxv_u8(err) > 0x0F) return false;
          }
       #endif
          uint8_t  r = 0x00;
@@ -786,6 +832,26 @@ namespace CppCore
                len -= 12;
                out += 16;
             } while (len >= 16U);
+         }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) && defined(CPPCORE_CPU_ARM64)
+         if (len >= 48U)
+         {
+            const uint8x16x4_t alphabet = vld1q_u8_x4((const uint8_t*)tbl);
+            const uint8x16_t mask = vdupq_n_u8(0x3F);
+            do
+            {
+               // Deinterleave 16 triples and split each into four sextets.
+               const uint8x16x3_t b = vld3q_u8(p);
+               uint8x16x4_t s;
+               s.val[0] = vqtbl4q_u8(alphabet, vshrq_n_u8(b.val[0], 2));
+               s.val[1] = vqtbl4q_u8(alphabet, vandq_u8(mask, vsriq_n_u8(vshlq_n_u8(b.val[0], 4), b.val[1], 4)));
+               s.val[2] = vqtbl4q_u8(alphabet, vandq_u8(mask, vsriq_n_u8(vshlq_n_u8(b.val[1], 2), b.val[2], 6)));
+               s.val[3] = vqtbl4q_u8(alphabet, vandq_u8(mask, b.val[2]));
+               vst4q_u8((uint8_t*)out, s);
+               p   += 48U;
+               len -= 48U;
+               out += 64U;
+            } while (len >= 48U);
          }
       #endif
          while (len >= 6U)
@@ -1094,6 +1160,34 @@ namespace CppCore
             if (_mm_movemask_epi8(e) != 0)
                return false;
          #endif
+         }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) && defined(CPPCORE_CPU_ARM64)
+         if (len >= 64U)
+         {
+            const uint8x16x4_t low = vld1q_u8_x4(tbl);
+            const uint8x16x4_t high = vld1q_u8_x4(tbl + 64);
+            uint8x16_t err = vdupq_n_u8(0);
+            do
+            {
+               uint8x16x4_t s = vld4q_u8((const uint8_t*)in);
+               for (unsigned i = 0; i < 4; i++)
+               {
+                  // Preserve the invalid sentinel for bytes outside ASCII.
+                  const uint8x16_t c = s.val[i];
+                  const uint8x16_t v = vqtbx4q_u8(vdupq_n_u8(0xFF), low, c);
+                  s.val[i] = vqtbx4q_u8(v, high, vsubq_u8(c, vdupq_n_u8(64)));
+               }
+               err = vorrq_u8(err, vorrq_u8(vorrq_u8(s.val[0], s.val[1]), vorrq_u8(s.val[2], s.val[3])));
+               uint8x16x3_t b;
+               b.val[0] = vsliq_n_u8(vshrq_n_u8(s.val[1], 4), s.val[0], 2);
+               b.val[1] = vsliq_n_u8(vshrq_n_u8(s.val[2], 2), s.val[1], 4);
+               b.val[2] = vsliq_n_u8(s.val[3], s.val[2], 6);
+               vst3q_u8(p, b);
+               p   += 48U;
+               len -= 64U;
+               in  += 64U;
+            } while (len >= 64U);
+            if (vmaxvq_u8(err) > 0x3F) return false;
          }
       #endif
          while (len >= 4)

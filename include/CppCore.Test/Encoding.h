@@ -397,6 +397,19 @@ namespace CppCore { namespace Test
             CppCore::Hex::decode("E9743CFFA5",         out, 10, true); if (::memcmp(out, rr5, 5) != 0) return false;
             CppCore::Hex::decode("043CFFA5E9743CFFA5", out, 18, true); if (::memcmp(out, rr6, 9) != 0) return false;
 
+            if (!CppCore::Hex::decode("43cfFa5E9743cFfA5", out, 17, true) || ::memcmp(out, rr6, 9)) return false;
+            if (CppCore::Hex::decode("G123456789abcdef", out, 16)) return false;
+            if (CppCore::Hex::decode("0123456789abcde\xFF", out, 16, true)) return false;
+            uint8_t bytes[17], decoded[17];
+            char text[35];
+            for (unsigned i = 0; i < 17; i++) bytes[i] = (uint8_t)(i * 37);
+            for (bool reverse : { false, true })
+            {
+               CppCore::Hex::encode(bytes, text, 17, reverse, true, false);
+               if (text[34] || !CppCore::Hex::decode(text, decoded, 34, reverse)) return false;
+               if (::memcmp(decoded, bytes, 17)) return false;
+            }
+
             return true;
          }
          INLINE static bool tostring16()
@@ -706,6 +719,25 @@ namespace CppCore { namespace Test
                return false; // invalid symbol '#' at index 0
             if (CppCore::Base64::decode("ABCDEFGHIJKLMNOPQRSTUVWXY!abcdefghijklmnopqrstuvwxyz0123456789+/", d3_gen))
                return false; // invalid symbol '!' at index 25
+            uint8_t bytes[98], decoded[98];
+            char text[133], expected[133];
+            for (unsigned i = 0; i < 98; i++) bytes[i] = (uint8_t)(i * 73 + 19);
+            for (bool url : { false, true })
+            {
+               for (size_t n = 47; n <= 98; n++)
+               {
+                  // Encode one triple at a time as a scalar reference.
+                  for (size_t i = 0; i < n; i += 3)
+                     CppCore::Base64::encode(bytes + i, n-i < 3 ? n-i : 3, expected + i/3*4, url);
+                  CppCore::Base64::encode(bytes, n, text, url);
+                  if (::strcmp(text, expected)) return false;
+                  const size_t len = CppCore::Base64::symbollength(n, url);
+                  if (!CppCore::Base64::decode(text, len, (void*)decoded, url)) return false;
+                  if (::memcmp(decoded, bytes, n)) return false;
+                  text[0] = (char)0xFF;
+                  if (CppCore::Base64::decode(text, len, (void*)decoded, url)) return false;
+               }
+            }
             return true;
          }
          INLINE static bool decode_url()
