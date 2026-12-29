@@ -98,7 +98,7 @@ namespace CppCore
          /// <summary>
          /// Tries to shift all elements starting at idx leftwards by n slots.
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool shiftleft(const size_t idx, const size_t n)
          {
             const size_t LEN  = mLength;
@@ -124,7 +124,7 @@ namespace CppCore
          /// <summary>
          /// Tries to shift all elements starting at idx rightwards by n slots.
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool shiftright(const size_t idx, const size_t n)
          {
             const size_t LEN  = mLength;
@@ -156,7 +156,7 @@ namespace CppCore
          /// <summary>
          /// Complexity: O(n)
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool removeAt(T& item, size_t idx)
          {
             const size_t LEN = mLength;
@@ -182,7 +182,7 @@ namespace CppCore
          /// <summary>
          /// Complexity: O(n)
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool insertAt(const T& item, size_t idx)
          {
             if (idx == mLength)
@@ -286,7 +286,7 @@ namespace CppCore
          /// Pushes n elements to the end of the array.
          /// Returns number of elements pushed.
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t pushBack(const T* items, size_t n)
          {
             size_t len = mLength;
@@ -310,7 +310,7 @@ namespace CppCore
          /// Pops n elements from the end of the array. Returns number of elements popped.
          /// Iterate popped items backwards for same order as in multiple single popBack().
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t popBack(T* items, size_t n)
          {
             size_t len = mLength;
@@ -582,7 +582,7 @@ namespace CppCore
             CPPCORE_MUTEX_UNLOCK(mLock);
             return ret;
          }
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t pushBack(const T* items, size_t n)
          {
             CPPCORE_MUTEX_LOCK(mLock);
@@ -604,7 +604,7 @@ namespace CppCore
             CPPCORE_MUTEX_UNLOCK(mLock);
             return ret;
          }
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t popBack(T* items, size_t n)
          {
             CPPCORE_MUTEX_LOCK(mLock);
@@ -689,6 +689,10 @@ namespace CppCore
          class ST : public Array::Base<T, ST<T, CONSTRUCT>>
          {
             friend Array::Base<T, ST<T, CONSTRUCT>>;
+
+         private:
+            ST(const ST&) = delete;
+            ST& operator=(const ST&) = delete;
 
          public:
             /// <summary>
