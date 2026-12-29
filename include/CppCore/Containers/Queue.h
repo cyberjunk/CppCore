@@ -201,10 +201,13 @@ namespace CppCore
             const size_t CURSIZE = mLength;
             if (CURSIZE > 0)
             {
-               const size_t IDX = mIdxEnqueue; // get index for dequeue
-               item       = mData[IDX];        // set return item
-               mLength     = CURSIZE - 1;      // save decremented size
-               mIdxEnqueue = IDX > 0 ? IDX - 1 : SIZE - 1;
+               // get index for dequeue
+               const size_t IDX = mIdxEnqueue > 0 ?
+                  mIdxEnqueue - 1 :
+                  SIZE - 1;
+               item        = mData[IDX];  // set return item
+               mLength     = CURSIZE - 1; // save decremented size
+               mIdxEnqueue = IDX;
                return true;
             }
             else
@@ -236,7 +239,11 @@ namespace CppCore
          {
             if (mLength > 0)
             {
-               item = mData[mIdxEnqueue];
+               // get index for dequeue
+               const size_t IDX = mIdxEnqueue > 0 ?
+                  mIdxEnqueue - 1 :
+                  SIZE - 1;
+               item = mData[IDX];
                return true;
             }
             else
