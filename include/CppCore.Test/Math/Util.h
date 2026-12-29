@@ -1160,6 +1160,30 @@ namespace CppCore { namespace Test { namespace Math
          return true;
       }
 
+      INLINE static bool udivmodby3()
+      {
+         uint32_t x = 10U, r32;
+         CppCore::udivmodby3(x, x, r32);
+         if (x != 3U || r32 != 1U) return false;
+         uint64_t y = UINT64_MAX, r64;
+         CppCore::udivmodby3(y, y, r64);
+         if (y != UINT64_MAX/3U || r64 != 0U) return false;
+
+         for (uint64_t hi = 0; hi < 3; hi++)
+         for (uint64_t lo = UINT64_MAX-2; lo != 0; lo++)
+         {
+            uint128_t a(lo, hi), q, r;
+            CppCore::udivmodby3(a, q, r);
+            if (r >= 3U || q*3U + r != a) return false;
+            CppCore::udivmodby3(a, a, r32);
+            if (a != q || r != r32) return false;
+         }
+
+         uint32_t limbs[3] = { 2U, 0U, 1U };
+         CppCore::udivmodby3(limbs, limbs, r32);
+         return limbs[0] == 0x55555556U && limbs[1] == 0x55555555U && limbs[2] == 0U && r32 == 0U;
+      }
+
       INLINE static bool udivmod128_64()
       {
       #if defined(CPPCORE_CPU_64BIT)
@@ -1794,6 +1818,7 @@ namespace CppCore { namespace Test { namespace VS { namespace Math {
       TEST_METHOD(UDIVMOD32)        { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod32()); }
       TEST_METHOD(UDIVMOD64)        { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod64()); }
       TEST_METHOD(UDIVMOD64_32)     { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod64_32()); }
+      TEST_METHOD(UDIVMODBY3)       { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmodby3()); }
       TEST_METHOD(UDIVMOD128_64)    { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod128_64()); }
       TEST_METHOD(UDIVMOD128_128)   { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod128_128()); }
       TEST_METHOD(UDIVMOD256_64)    { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod<uint256_t, uint64_t> (100000)); }
