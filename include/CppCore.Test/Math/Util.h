@@ -1160,31 +1160,46 @@ namespace CppCore { namespace Test { namespace Math
          return true;
       }
 
-      INLINE static bool umodby3()
+      INLINE static bool umodbyconst()
       {
          uint32_t r32 = 10U;
-         CppCore::umodby3(r32, r32);
+         CppCore::umodbyconst<3>(r32, r32);
          if (r32 != 1U) return false;
          uint64_t r64 = UINT64_MAX;
-         CppCore::umodby3(r64, r64);
+         CppCore::umodbyconst<5>(r64, r64);
          if (r64 != 0U) return false;
 
          for (uint64_t hi = 0; hi < 3; hi++)
          for (uint64_t lo = UINT64_MAX-2; lo != 0; lo++)
          {
             uint128_t a(lo, hi);
-            CppCore::umodby3(a, r32);
+            CppCore::umodbyconst<3>(a, r32);
             if (r32 != (lo % 3U + hi) % 3U) return false;
-            CppCore::umodby3(a, a);
+            CppCore::umodbyconst<3>(a, a);
             if (a != r32) return false;
          }
 
          const uint64_t wide[3] = { UINT64_MAX, UINT64_MAX, 2U };
-         CppCore::umodby3(wide, r64);
+         CppCore::umodbyconst<5>(wide, r64);
          if (r64 != 2U) return false;
          uint32_t limbs[3] = { UINT32_MAX, UINT32_MAX, 2U };
-         CppCore::umodby3(limbs, limbs);
-         return limbs[0] == 2U && limbs[1] == 0U && limbs[2] == 0U;
+         CppCore::umodbyconst<3>(limbs, limbs);
+         if (limbs[0] != 2U || limbs[1] != 0U || limbs[2] != 0U) return false;
+         limbs[2] = 1U; // 2^64 + 2
+         CppCore::umodbyconst<7>(limbs, limbs);
+         if (limbs[0] != 4U || limbs[1] != 0U || limbs[2] != 0U) return false;
+
+         uint128_t a(0, 1); // 2^64
+         CppCore::umodbyconst<1>(a, r32);
+         if (r32 != 0U) return false;
+         CppCore::umodbyconst<UINT32_MAX>(a, r32);
+         if (r32 != 1U) return false;
+         CppCore::umodbyconst<10>(a, r32);
+         if (r32 != 6U) return false;
+         CppCore::umodbyconst<4294967291U>(a, r32);
+         if (r32 != 25U) return false;
+         CppCore::umodbyconst<7>(a, a);
+         return a == 2U;
       }
 
       INLINE static bool udivmod128_64()
@@ -1821,7 +1836,7 @@ namespace CppCore { namespace Test { namespace VS { namespace Math {
       TEST_METHOD(UDIVMOD32)        { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod32()); }
       TEST_METHOD(UDIVMOD64)        { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod64()); }
       TEST_METHOD(UDIVMOD64_32)     { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod64_32()); }
-      TEST_METHOD(UMODBY3)          { Assert::AreEqual(true, CppCore::Test::Math::Util::umodby3()); }
+      TEST_METHOD(UMODBYCONST)      { Assert::AreEqual(true, CppCore::Test::Math::Util::umodbyconst()); }
       TEST_METHOD(UDIVMOD128_64)    { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod128_64()); }
       TEST_METHOD(UDIVMOD128_128)   { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod128_128()); }
       TEST_METHOD(UDIVMOD256_64)    { Assert::AreEqual(true, CppCore::Test::Math::Util::udivmod<uint256_t, uint64_t> (100000)); }

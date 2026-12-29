@@ -396,7 +396,7 @@ int main()
    TEST(CppCore::Test::Math::Util::udivmod32,       "udivmod32:        ", std::endl);
    TEST(CppCore::Test::Math::Util::udivmod64,       "udivmod64:        ", std::endl);
    TEST(CppCore::Test::Math::Util::udivmod64_32,    "udivmod64_32:     ", std::endl);
-   TEST(CppCore::Test::Math::Util::umodby3,        "umodby3:          ", std::endl);
+   TEST(CppCore::Test::Math::Util::umodbyconst,    "umodbyconst:      ", std::endl);
    TEST(CppCore::Test::Math::Util::udivmod128_64,   "udivmod128_64:    ", std::endl);
    TEST(CppCore::Test::Math::Util::udivmod128_128,  "udivmod128_128:   ", std::endl);
    TEST(CppCore::Test::Math::Util::udivmod16x,      "udivmod16x:       ", std::endl);

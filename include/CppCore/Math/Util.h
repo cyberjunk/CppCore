@@ -3232,60 +3232,6 @@ namespace CppCore
    }
 
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-   // UNSIGNED DIVISION+MODULO BY CONSTANTS
-   ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-   /// <summary>
-   /// Stores the remainder of a divided by 3 in r.
-   /// </summary>
-   template<typename UINT1, typename UINT2>
-   INLINE static void umodby3(const UINT1& a, UINT2& r)
-   {
-      static_assert(sizeof(UINT1) % 4 == 0);
-      static_assert(sizeof(UINT2) % 4 == 0);
-      // Both limb bases are 1 modulo 3, so each carry is worth one.
-      // sum + c never exceeds the limb maximum, even after the last add.
-      uint8_t c = 0;
-      uint32_t rem;
-   #if defined(CPPCORE_CPU_64BIT)
-      if constexpr (sizeof(UINT1) % 8 == 0)
-      {
-         const uint64_t* ap = (const uint64_t*)&a;
-         uint64_t sum = ap[0];
-         for (size_t i = 1; i < sizeof(UINT1)/8; i++)
-            CppCore::addcarry64(sum, ap[i], sum, c);
-         rem = (uint32_t)((sum + c) % 3U);
-      }
-      else
-   #endif
-      {
-         const uint32_t* ap = (const uint32_t*)&a;
-         uint32_t sum = ap[0];
-         for (size_t i = 1; i < sizeof(UINT1)/4; i++)
-            CppCore::addcarry32(sum, ap[i], sum, c);
-         rem = (sum + c) % 3U;
-      }
-      CppCore::clear(r);
-      ((uint32_t*)&r)[0] = rem;
-   }
-
-   /// <summary>
-   /// Template Specialization
-   /// </summary>
-   template<> INLINE void umodby3<uint32_t, uint32_t>(const uint32_t& a, uint32_t& r)
-   {
-      r = a % 3U;
-   }
-
-   /// <summary>
-   /// Template Specialization
-   /// </summary>
-   template<> INLINE void umodby3<uint64_t, uint64_t>(const uint64_t& a, uint64_t& r)
-   {
-      r = a % 3U;
-   }
-
-   ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
    // POW
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -3662,6 +3608,78 @@ namespace CppCore
       return r;
    }
 #endif
+
+   ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+   // UNSIGNED DIVISION+MODULO BY CONSTANTS
+   ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+   /// <summary>
+   /// Stores the remainder of a divided by the nonzero constant D in r.
+   /// </summary>
+   template<uint32_t D, typename UINT1, typename UINT2>
+   INLINE static void umodbyconst(const UINT1& a, UINT2& r)
+   {
+      static_assert(D != 0U);
+      static_assert(sizeof(UINT1) % 4 == 0);
+      static_assert(sizeof(UINT2) % 4 == 0);
+      // If D divides the limb maximum, each carry is worth one modulo D.
+      // sum + c never exceeds the limb maximum, even after the last add.
+      uint32_t rem;
+   #if defined(CPPCORE_CPU_64BIT)
+      if constexpr (sizeof(UINT1) % 8 == 0)
+      {
+         constexpr uint32_t N64 = sizeof(UINT1)/8;
+         const uint64_t* ap = (const uint64_t*)&a;
+         if constexpr (UINT64_MAX % D == 0)
+         {
+            uint64_t sum = ap[0];
+            uint8_t c = 0;
+            for (size_t i = 1; i < N64; i++)
+               CppCore::addcarry64(sum, ap[i], sum, c);
+            rem = (uint32_t)((sum + c) % D);
+         }
+         else
+            rem = (uint32_t)CppCore::umod128_64x(ap, D, N64);
+      }
+      else
+   #endif
+      {
+         constexpr uint32_t N32 = sizeof(UINT1)/4;
+         const uint32_t* ap = (const uint32_t*)&a;
+         if constexpr (UINT32_MAX % D == 0)
+         {
+            uint32_t sum = ap[0];
+            uint8_t c = 0;
+            for (size_t i = 1; i < N32; i++)
+               CppCore::addcarry32(sum, ap[i], sum, c);
+            rem = (sum + c) % D;
+         }
+         else
+            rem = CppCore::umod64_32x(ap, D, N32);
+      }
+      CppCore::clear(r);
+      ((uint32_t*)&r)[0] = rem;
+   }
+
+   /// <summary>
+   /// Scalar overload
+   /// </summary>
+   template<uint32_t D>
+   INLINE static void umodbyconst(const uint32_t& a, uint32_t& r)
+   {
+      static_assert(D != 0U);
+      r = a % D;
+   }
+
+   /// <summary>
+   /// Scalar overload
+   /// </summary>
+   template<uint32_t D>
+   INLINE static void umodbyconst(const uint64_t& a, uint64_t& r)
+   {
+      static_assert(D != 0U);
+      r = a % D;
+   }
 
    /// <summary>
    /// Modulo for any sized unsigned integers.
