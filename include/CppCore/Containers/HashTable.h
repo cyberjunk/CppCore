@@ -41,6 +41,9 @@ namespace CppCore
          static_assert(POOLSIZE <= TABLESIZE);
          static_assert(popcnt64_generic(TABLESIZE) == 1U);
 
+         ST(const ST&) = delete;
+         ST& operator=(const ST&) = delete;
+
       public:
          using EntryPool = Pool::Fix::ST<Entry<T>, POOLSIZE>;
 
