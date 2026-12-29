@@ -3242,6 +3242,14 @@ namespace CppCore
    {
       CppCore::umul128(a.d.l, a.d.h, b.d.l, b.d.h, r.d.l, r.d.h);
    }
+   template<> INLINE void usquare(const uint64_t& a, uint128_tg& r)
+   {
+      CppCore::umul128(a, a, r.d.l, r.d.h);
+   }
+   template<> INLINE void usquare(const uint128_tg& a, uint128_tg& r)
+   {
+      CppCore::umul128(a.d.l, a.d.h, a.d.l, a.d.h, r.d.l, r.d.h);
+   }
 
    /// <summary>
    /// Unsigned 128-Bit Integer (SIMD/Optimized)
@@ -3282,6 +3290,14 @@ namespace CppCore
    template<> INLINE void umul(const uint128_ts& a, const uint128_ts& b, uint128_ts& r)
    {
       CppCore::umul128(a.d.l, a.d.h, b.d.l, b.d.h, r.d.l, r.d.h);
+   }
+   template<> INLINE void usquare(const uint64_t& a, uint128_ts& r)
+   {
+      CppCore::umul128(a, a, r.d.l, r.d.h);
+   }
+   template<> INLINE void usquare(const uint128_ts& a, uint128_ts& r)
+   {
+      CppCore::umul128(a.d.l, a.d.h, a.d.l, a.d.h, r.d.l, r.d.h);
    }
 
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

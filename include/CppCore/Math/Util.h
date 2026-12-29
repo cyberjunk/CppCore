@@ -700,6 +700,58 @@ namespace CppCore
    }
 
    /// <summary>
+   /// Adds n32 least-significant-first 32-bit words with carry in/out. r may equal a or b.
+   /// </summary>
+   INLINE static void addcarry32x(const uint32_t* a, const uint32_t* b, uint32_t* r, size_t n32, uint8_t& c)
+   {
+   #if defined(CPPCORE_CPUFEAT_ADX)
+      uint8_t t = c;
+      for (size_t i = 0; i < n32; i++)
+         t = _addcarryx_u32(t, a[i], b[i], &r[i]);
+      c = t;
+   #elif defined(CPPCORE_CPU_X86ORX64)
+      uint8_t t = c;
+      for (size_t i = 0; i < n32; i++)
+         t = _addcarry_u32(t, a[i], b[i], &r[i]);
+      c = t;
+   #elif defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_addc)
+      unsigned int t = c;
+      for (size_t i = 0; i < n32; i++)
+         r[i] = __builtin_addc(a[i], b[i], t, &t);
+      c = (uint8_t)t;
+   #else
+      for (size_t i = 0; i < n32; i++)
+         CppCore::addcarry32(a[i], b[i], r[i], c);
+   #endif
+   }
+
+   /// <summary>
+   /// Adds n64 least-significant-first 64-bit words with carry in/out. r may equal a or b.
+   /// </summary>
+   INLINE static void addcarry64x(const uint64_t* a, const uint64_t* b, uint64_t* r, size_t n64, uint8_t& c)
+   {
+   #if defined(CPPCORE_CPU_X64) && defined(CPPCORE_CPUFEAT_ADX)
+      uint8_t t = c;
+      for (size_t i = 0; i < n64; i++)
+         t = _addcarryx_u64(t, a[i], b[i], (unsigned long long*)&r[i]);
+      c = t;
+   #elif defined(CPPCORE_CPU_X64)
+      uint8_t t = c;
+      for (size_t i = 0; i < n64; i++)
+         t = _addcarry_u64(t, a[i], b[i], (unsigned long long*)&r[i]);
+      c = t;
+   #elif defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_addcll)
+      unsigned long long t = c;
+      for (size_t i = 0; i < n64; i++)
+         r[i] = __builtin_addcll(a[i], b[i], t, &t);
+      c = (uint8_t)t;
+   #else
+      for (size_t i = 0; i < n64; i++)
+         CppCore::addcarry64(a[i], b[i], r[i], c);
+   #endif
+   }
+
+   /// <summary>
    /// Addition with carry bit for 128-bit integer.
    /// Using 4x addcarry32 operations.
    /// </summary>
@@ -752,8 +804,7 @@ namespace CppCore
          uint64_t* px = (uint64_t*)&x;
          uint64_t* py = (uint64_t*)&y;
          uint64_t* pz = (uint64_t*)&z;
-         for (size_t i = 0; i < NMIN; i++)
-            CppCore::addcarry64(px[i], py[i], pz[i], c);
+         CppCore::addcarry64x(px, py, pz, NMIN, c);
          if constexpr (sizeof(UINT1) > sizeof(UINT2))
             for (size_t i = NMIN; i < NUINT1; i++)
                CppCore::addcarry64(px[i], 0ULL, pz[i], c);
@@ -781,8 +832,7 @@ namespace CppCore
          uint32_t* px = (uint32_t*)&x;
          uint32_t* py = (uint32_t*)&y;
          uint32_t* pz = (uint32_t*)&z;
-         for (size_t i = 0; i < NMIN; i++)
-            CppCore::addcarry32(px[i], py[i], pz[i], c);
+         CppCore::addcarry32x(px, py, pz, NMIN, c);
          if constexpr (sizeof(UINT1) > sizeof(UINT2))
             for (size_t i = NMIN; i < NUINT1; i++)
                CppCore::addcarry32(px[i], 0U, pz[i], c);
@@ -2175,18 +2225,46 @@ namespace CppCore
       return n == 0U;
    }
 
-#if defined(CPPCORE_CPU_X64)
+#if defined(CPPCORE_CPU_64BIT)
    /// <summary>
-   /// Unsafe Division+Modulo (a/b=q,r) for 128-bit dividend and 64-bit divisor if available on CPU.
-   /// May cause integer overflow exception on q or r based on a and b (e.g. 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF / 1).
-   /// TODO: Only available on x64
+   /// Division+Modulo (a/b=q,r) for a 128-bit dividend and a 64-bit divisor.
+   /// Requires ah < b so that b is nonzero and the quotient fits in 64 bits.
    /// </summary>
    INLINE static void udivmod128_64(uint64_t ah, uint64_t al, uint64_t b, uint64_t& q, uint64_t& r)
    {
-   #if defined(CPPCORE_COMPILER_MSVC)
+   #if defined(CPPCORE_CPU_X64) && defined(CPPCORE_COMPILER_MSVC)
       q = _udiv128(ah, al, b, &r);
-   #else
+   #elif defined(CPPCORE_CPU_X64)
       __asm("DIVQ %4" : "=a" (q), "=d" (r) : "0" (al), "1" (ah), "r" (b));
+   #else
+      assert(ah < b);
+      if (ah == 0ULL)
+         return CppCore::udivmod64(al, b, q, r);
+
+      // Normalize for two base-2^32 quotient digits (Knuth's Algorithm D).
+      const uint32_t s = CppCore::lzcnt64(b);
+      if (s)
+      {
+         ah = CppCore::shld64(ah, al, s);
+         al <<= s;
+         b  <<= s;
+      }
+      const uint64_t bh = b >> 32;
+      const uint64_t bl = (uint32_t)b;
+      q = 0ULL;
+      for (uint32_t i = 0; i < 2; i++)
+      {
+         uint64_t qhat, rhat;
+         CppCore::udivmod64(ah, bh, qhat, rhat);
+         const uint64_t p = qhat * bl;
+         const uint64_t t = (rhat << 32) | (al >> 32);
+         // The estimate is at most two too high. Each correction adds back b.
+         const uint64_t correction = p > t ? (p-t > b ? 2ULL : 1ULL) : 0ULL;
+         ah = t - p + correction * b;
+         al <<= 32;
+         q = (q << 32) | (qhat - correction);
+      }
+      r = ah >> s;
    #endif
    }
 
@@ -2195,9 +2273,18 @@ namespace CppCore
    /// </summary>
    INLINE static void udivmod128_64x(const uint64_t* a, uint64_t b, uint64_t* q, uint64_t& r, const uint32_t n64)
    {
-      r = 0ULL;
       assert(b != 0U);
       assert(n64 != 0U);
+   #if !defined(CPPCORE_CPU_X64)
+      if (b <= UINT32_MAX && n64 <= UINT32_MAX/2U)
+      {
+         uint32_t r32;
+         CppCore::udivmod64_32x((const uint32_t*)a, (uint32_t)b, (uint32_t*)q, r32, n64*2U);
+         r = r32;
+         return;
+      }
+   #endif
+      r = 0ULL;
       for (uint32_t i = n64-1U; i != 0xFFFFFFFFU; i--)
          CppCore::udivmod128_64(r, a[i], b, q[i], r);
    }
@@ -2208,9 +2295,18 @@ namespace CppCore
    /// </summary>
    INLINE static bool udivmod128_64x_testzero(const uint64_t* a, uint64_t b, uint64_t* q, uint64_t& r, const uint32_t n64)
    {
-      r = 0ULL;
       assert(b != 0U);
       assert(n64 != 0U);
+   #if !defined(CPPCORE_CPU_X64)
+      if (b <= UINT32_MAX && n64 <= UINT32_MAX/2U)
+      {
+         uint32_t r32;
+         const bool zero = CppCore::udivmod64_32x_testzero((const uint32_t*)a, (uint32_t)b, (uint32_t*)q, r32, n64*2U);
+         r = r32;
+         return zero;
+      }
+   #endif
+      r = 0ULL;
       uint64_t t;
       uint64_t n = 0ULL;
       for (uint32_t i = n64-1U; i != 0xFFFFFFFFU; i--)
@@ -2221,7 +2317,9 @@ namespace CppCore
       }
       return n == 0ULL;
    }
+#endif
 
+#if defined(CPPCORE_CPU_X64)
    /// <summary>
    /// Division+Modulo (a/b=q,r) for 128-bit dividend, divisor, quotient and remainer if available on CPU.
    /// Uses udivmod128_64(). TODO: Only available on x64
@@ -2923,9 +3021,10 @@ namespace CppCore
    /// Simple Squaring (a*a=r) in O((n*n)/2) automatically selecting 64-Bit or 32-Bit operations and chunks.
    /// Calculates all bits of r, performing a full wide multiplication if sizeof(r) larger-equal sizeof(a)+sizeof(a).
    /// This exploits the fact that a large number of pairwise products (triangles) are identical when squaring.
+   /// The primary template requires non-overlapping input and output storage.
    /// </summary>
    template<typename UINT1, typename UINT2>
-   INLINE static void usquare(const UINT1& a, UINT2& r)
+   INLINE static void usquare(const UINT1& __restrict a, UINT2& __restrict r)
    {
       static_assert(sizeof(UINT1) != 0 && sizeof(UINT2) != 0);
       if      constexpr (sizeof(UINT1) < sizeof(size_t)) { CppCore::umul((size_t)a, (size_t)a, r); }
@@ -2961,31 +3060,34 @@ namespace CppCore
          assert((void*)&a != (void*)&r);
          uint64_t* ap = (uint64_t*)&a;
          uint64_t* rp = (uint64_t*)&r;
-         uint64_t  tl, th, k;
+         uint64_t  tl, th, ta, k;
          uint8_t   c;
          for (size_t i = NA+NA; i < NR; i++)
             rp[i] = 0ULL;
          // calculate one triangle
+         ta = ap[0];
          rp[0] = 0ULL;
          if (NA > 1 && NR > 1)
-            CppCore::umul128(ap[0], ap[1], rp[1], k);
+            CppCore::umul128(ta, ap[1], rp[1], k);
          else
             k = 0ULL;
          for (size_t j = 2; j < MIN(NA,NR); j++)
          {
-            CppCore::umul128(ap[0], ap[j], tl, th);
+            CppCore::umul128(ta, ap[j], tl, th);
             c = 0;
             CppCore::addcarry64(tl, k, rp[j], c);
             CppCore::addcarry64(th, 0ULL, k, c);
          }
          if constexpr (NA < NR)
             rp[NA] = k;
-         for (size_t i = 1; i < NA && 2*i+1 < NR; i++)
+         for (size_t i = 1; i < MIN(NA,NR/2); i++)
          {
+            ta = ap[i];
             k = 0ULL;
-            for (size_t j = i+1; j < NA && i+j < NR; j++)
+            const size_t end = MIN(NA,NR-i);
+            for (size_t j = i+1; j < end; j++)
             {
-               CppCore::umul128(ap[i], ap[j], tl, th);
+               CppCore::umul128(ta, ap[j], tl, th);
                c = 0;
                CppCore::addcarry64(tl, rp[i+j], tl, c);
                CppCore::addcarry64(th, 0ULL, th, c);
@@ -2998,12 +3100,12 @@ namespace CppCore
          }
          // double the triangular sum
          c = 0;
-         for (size_t i = 0; i < MIN(NA+NA,NR); i++)
-            CppCore::addcarry64(rp[i], rp[i], rp[i], c);
+         CppCore::addcarry64x(rp, rp, rp, MIN(NA+NA,NR), c);
          // add diagonal terms
          c = 0;
-         for (size_t i=0, j=0; i<NA && j<NR; i++, j+=2)
+         for (size_t i = 0; i < MIN(NA, (NR+1)/2); i++)
          {
+            const size_t j = 2*i;
             CppCore::umul128(ap[i], ap[i], tl, th);
             CppCore::addcarry64(rp[j], tl, rp[j], c);
             if (j+1 < NR)
@@ -3019,31 +3121,34 @@ namespace CppCore
          assert((void*)&a != (void*)&r);
          uint32_t* ap = (uint32_t*)&a;
          uint32_t* rp = (uint32_t*)&r;
-         uint32_t  tl, th, k;
+         uint32_t  tl, th, ta, k;
          uint8_t   c;
          for (size_t i = NA+NA; i < NR; i++)
             rp[i] = 0U;
          // calculate one triangle
+         ta = ap[0];
          rp[0] = 0U;
          if (NA > 1 && NR > 1)
-            CppCore::umul64(ap[0], ap[1], rp[1], k);
+            CppCore::umul64(ta, ap[1], rp[1], k);
          else
             k = 0U;
          for (size_t j = 2; j < MIN(NA,NR); j++)
          {
-            CppCore::umul64(ap[0], ap[j], tl, th);
+            CppCore::umul64(ta, ap[j], tl, th);
             c = 0;
             CppCore::addcarry32(tl, k, rp[j], c);
             CppCore::addcarry32(th, 0ULL, k, c);
          }
          if constexpr (NA < NR)
             rp[NA] = k;
-         for (size_t i = 1; i < NA && 2*i+1 < NR; i++)
+         for (size_t i = 1; i < MIN(NA,NR/2); i++)
          {
+            ta = ap[i];
             k = 0ULL;
-            for (size_t j = i+1; j < NA && i+j < NR; j++)
+            const size_t end = MIN(NA,NR-i);
+            for (size_t j = i+1; j < end; j++)
             {
-               CppCore::umul64(ap[i], ap[j], tl, th);
+               CppCore::umul64(ta, ap[j], tl, th);
                c = 0;
                CppCore::addcarry32(tl, rp[i+j], tl, c);
                CppCore::addcarry32(th, 0ULL, th, c);
@@ -3056,18 +3161,74 @@ namespace CppCore
          }
          // double the triangular sum
          c = 0;
-         for (size_t i = 0; i < MIN(NA+NA,NR); i++)
-            CppCore::addcarry32(rp[i], rp[i], rp[i], c);
+         CppCore::addcarry32x(rp, rp, rp, MIN(NA+NA,NR), c);
          // add diagonal terms
          c = 0;
-         for (size_t i=0, j=0; i<NA && j<NR; i++, j+=2)
+         for (size_t i = 0; i < MIN(NA, (NR+1)/2); i++)
          {
+            const size_t j = 2*i;
             CppCore::umul64(ap[i], ap[i], tl, th);
             CppCore::addcarry32(rp[j], tl, rp[j], c);
             if (j+1 < NR)
                CppCore::addcarry32(rp[j+1], th, rp[j+1], c);
          }
       }
+   }
+
+   /// <summary>
+   /// Template Specialization for 8x8=8
+   /// </summary>
+   template<> INLINE void usquare(const uint8_t& a, uint8_t& r)
+   {
+      r = a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 8x8=16
+   /// </summary>
+   template<> INLINE void usquare(const uint8_t& a, uint16_t& r)
+   {
+      r = (uint16_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 16x16=16
+   /// </summary>
+   template<> INLINE void usquare(const uint16_t& a, uint16_t& r)
+   {
+      r = (uint16_t)((uint32_t)a * a);
+   }
+
+   /// <summary>
+   /// Template Specialization for 16x16=32
+   /// </summary>
+   template<> INLINE void usquare(const uint16_t& a, uint32_t& r)
+   {
+      r = (uint32_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 32x32=32
+   /// </summary>
+   template<> INLINE void usquare(const uint32_t& a, uint32_t& r)
+   {
+      r = a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 32x32=64
+   /// </summary>
+   template<> INLINE void usquare(const uint32_t& a, uint64_t& r)
+   {
+      r = (uint64_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 64x64=64
+   /// </summary>
+   template<> INLINE void usquare(const uint64_t& a, uint64_t& r)
+   {
+      r = a * a;
    }
 
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3281,7 +3442,7 @@ namespace CppCore
       static_assert(sizeof(UINT1) >= sizeof(UINT2));
       assert(&q != &u && &r != &v);
       CppCore::clear(q);
-   #if defined(CPPCORE_CPU_X64)
+   #if defined(CPPCORE_CPU_64BIT)
       if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0)
       {
          // using 64-bit chunks
@@ -3359,8 +3520,7 @@ namespace CppCore
             if (kh >> 63) {
                qp[j] = ql - 1ULL;
                c = 0;
-               for (uint32_t i = 0; i < n; i++)
-                  CppCore::addcarry64(unpj[i], vn[i], unpj[i], c);
+               CppCore::addcarry64x(unpj, vn, unpj, n, c);
                CppCore::addcarry64(kl, 0ULL, unpj[n], c);
             }
             else {
@@ -3449,8 +3609,7 @@ namespace CppCore
             if (kh >> 31) {
                qp[j] = ql - 1U;
                c = 0;
-               for (uint32_t i = 0; i < n; i++)
-                  CppCore::addcarry32(unpj[i], vn[i], unpj[i], c);
+               CppCore::addcarry32x(unpj, vn, unpj, n, c);
                CppCore::addcarry32(kl, 0U, unpj[n], c);
             }
             else {
@@ -3492,16 +3651,20 @@ namespace CppCore
       return r;
    }
 
-#if defined(CPPCORE_CPU_X64)
+#if defined(CPPCORE_CPU_64BIT)
    /// <summary>
    /// Modulo (a%b=r) with a n64 multiples of 64-Bit and b and r exactly 64-Bit.
    /// </summary>
    INLINE static uint64_t umod128_64x(const uint64_t* a, uint64_t b, const uint32_t n64)
    {
-      uint64_t q;
-      uint64_t r = 0ULL;
       assert(b != 0U);
       assert(n64 != 0U);
+   #if !defined(CPPCORE_CPU_X64)
+      if (b <= UINT32_MAX && n64 <= UINT32_MAX/2U)
+         return CppCore::umod64_32x((const uint32_t*)a, (uint32_t)b, n64*2U);
+   #endif
+      uint64_t q;
+      uint64_t r = 0ULL;
       for (uint32_t i = n64-1U; i != 0xFFFFFFFFU; i--)
          CppCore::udivmod128_64(r, a[i], b, q, r);
       return r;
@@ -3546,13 +3709,13 @@ namespace CppCore
          Padded<UINT2> tv(v);
          CppCore::umod(r, u, tv, mem);
       }
-   #if defined(CPPCORE_CPU_X64)
+   #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8 && sizeof(UINT3) % 8 == 0)
       {
          if constexpr (sizeof(UINT3) > 8)
             CppCore::clear(r);
          constexpr uint32_t N64 = sizeof(UINT1) / 8;
-         *(uint64_t*)&r = CppCore::umod128_64x((uint64_t*)&u, v, N64);
+         *(uint64_t*)&r = CppCore::umod128_64x((const uint64_t*)&u, *(const uint64_t*)&v, N64);
       }
    #endif
       else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
@@ -3562,7 +3725,7 @@ namespace CppCore
          constexpr uint32_t N32 = sizeof(UINT1) / 4;
          *(uint32_t*)&r = CppCore::umod64_32x((uint32_t*)&u, v, N32);
       }
-   #if defined(CPPCORE_CPU_X64)
+   #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0 && sizeof(UINT3) % 8 == 0)
       {
          // using 64-bit chunks
@@ -3656,13 +3819,8 @@ namespace CppCore
                vn++; unpj++;
             } while (vn < vne);
             if (UNJN < k) {
-               vn = vno; 
-               unpj = unpjo; 
                c = 0;
-               do  {
-                  CppCore::addcarry64(*unpj, *vn, *unpj, c);
-                  vn++;  unpj++;
-               } while (vn < vne);
+               CppCore::addcarry64x(unpjo, vno, unpjo, n, c);
             }
             *unpj = 0ULL;
          }
@@ -3767,13 +3925,8 @@ namespace CppCore
                vn++; unpj++;
             } while (vn < vne);
             if (UNJN < k) {
-               vn = vno; 
-               unpj = unpjo; 
                c = 0;
-               do {
-                  CppCore::addcarry32(*unpj, *vn, *unpj, c);
-                  vn++;  unpj++;
-               } while (vn < vne);
+               CppCore::addcarry32x(unpjo, vno, unpjo, n, c);
             }
             *unpj = 0U;
          }
@@ -3902,8 +4055,7 @@ namespace CppCore
             CppCore::usub128(unpj[N], 0ULL, kl, kh, kl, kh);
             if (kh >> 63) {
                c = 0;
-               for (uint32_t i = 0; i < N; i++)
-                  CppCore::addcarry64(unpj[i], vn[i], unpj[i], c);
+               CppCore::addcarry64x(unpj, vn, unpj, N, c);
                CppCore::addcarry64(kl, 0ULL, unpj[N], c);
             }
             else
@@ -3971,8 +4123,7 @@ namespace CppCore
             CppCore::usub64(unpj[N], 0U, kl, kh, kl, kh);
             if (kh >> 31) {
                c = 0;
-               for (uint32_t i = 0; i < N; i++)
-                  CppCore::addcarry32(unpj[i], vn[i], unpj[i], c);
+               CppCore::addcarry32x(unpj, vn, unpj, N, c);
                CppCore::addcarry32(kl, 0U, unpj[N], c);
             }
             else

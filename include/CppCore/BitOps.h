@@ -631,6 +631,22 @@ namespace CppCore
    {
       return (uint32_t)_mm_movemask_epi8(_mm_cmpeq_epi8(v1, v2));
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns a bit set to 1 for each equal byte in v1 and v2 (16 Bytes input -> 16 Bits return).
+   /// For instance, returns 0xFFFF if all equal, 0x0000 if none. Requires NEON.
+   /// </summary>
+   INLINE static uint32_t bytemaskequal128(const uint32x4_t& v1, const uint32x4_t& v2)
+   {
+      const uint8x16_t MASK = { 1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128 };
+      const uint8x16_t eq = vceqq_u8(vreinterpretq_u8_u32(v1), vreinterpretq_u8_u32(v2));
+      // Sum distinct bit weights within each group of eight bytes.
+      const uint8x16_t bits = vandq_u8(eq, MASK);
+      uint8x8_t t = vpadd_u8(vget_low_u8(bits), vget_high_u8(bits));
+      t = vpadd_u8(t, t);
+      t = vpadd_u8(t, t);
+      return vget_lane_u16(vreinterpret_u16_u8(t), 0);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -704,6 +720,14 @@ namespace CppCore
       return 0xFFFFU == CppCore::bytemaskequal128(v1, v2);
    #endif
    }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x == y for 128-bit NEON integer.
+   /// </summary>
+   static INLINE bool equal128(const uint32x4_t& v1, const uint32x4_t& v2)
+   {
+      return vmaxvq_u32(veorq_u32(v1, v2)) == 0U;
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -750,7 +774,7 @@ namespace CppCore
          if (!CppCore::equal32 (*px32,  *py32 )) return false;,
          if (!CppCore::equal16 (*px16,  *py16 )) return false;,
          if (!CppCore::equal8  (*px8,   *py8  )) return false;)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON))
       CPPCORE_CHUNK_PROCESS128_XY(x, y, true, true,
          if (!CppCore::equal128(CPPCORE_CHUNK_LOAD128(UINT, px128), CPPCORE_CHUNK_LOAD128(UINT, py128))) return false;,
          if (!CppCore::equal64 (*px64,  *py64 )) return false;,
@@ -847,6 +871,14 @@ namespace CppCore
       return CppCore::equal128(x, _mm_setzero_si128());
    #endif
    }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x == 0 for 128-bit NEON integer.
+   /// </summary>
+   static INLINE bool testzero128(const uint32x4_t& x)
+   {
+      return vmaxvq_u32(x) == 0U;
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -893,7 +925,7 @@ namespace CppCore
          if (!CppCore::testzero32 (*px32 )) return false;,
          if (!CppCore::testzero16 (*px16 )) return false;,
          if (!CppCore::testzero8  (*px8  )) return false;)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON))
       CPPCORE_CHUNK_PROCESS128_X(x, true,
          if (!CppCore::testzero128(CPPCORE_CHUNK_LOAD128(UINT, px128))) return false;,
          if (!CppCore::testzero64 (*px64 )) return false;,
@@ -986,6 +1018,14 @@ namespace CppCore
    {
       x = _mm_setzero_si128();
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Sets x = 0
+   /// </summary>
+   static INLINE void clear128(uint32x4_t& x)
+   {
+      x = vdupq_n_u32(0U);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -1045,7 +1085,7 @@ namespace CppCore
          CppCore::clear16 (*px16); ,
          CppCore::clear8  (*px8);)
    #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
-      constexpr uint32x4_t ZERO128 = { 0ULL, 0ULL };
+      const uint32x4_t ZERO128 = vdupq_n_u32(0U);
       CPPCORE_CHUNK_PROCESS128_X(x, true,
          CPPCORE_CHUNK_STORE128(UINT, px128, ZERO128);,
          CppCore::clear64 (*px64); ,
@@ -1252,6 +1292,14 @@ namespace CppCore
    {
       return _mm_or_si128(x, y);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x | y for 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32x4_t or128(const uint32x4_t& x, const uint32x4_t& y)
+   {
+      return vorrq_u32(x, y);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -1297,7 +1345,7 @@ namespace CppCore
          *pz32  = CppCore::or32 (*px32,  *py32); ,
          *pz16  = CppCore::or16 (*px16,  *py16); ,
          *pz8   = CppCore::or8  (*px8,   *py8);)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_XYZ(x, y, z, true, true, true,
          CPPCORE_CHUNK_STORE128(UINT, pz128, CppCore::or128(CPPCORE_CHUNK_LOAD128(UINT, px128), CPPCORE_CHUNK_LOAD128(UINT, py128)));,
          *pz64  = CppCore::or64 (*px64,  *py64); ,
@@ -1389,6 +1437,14 @@ namespace CppCore
    {
       return _mm_xor_si128(x, y);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x ^ y for 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32x4_t xor128(const uint32x4_t& x, const uint32x4_t& y)
+   {
+      return veorq_u32(x, y);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -1434,7 +1490,7 @@ namespace CppCore
          *pz32  = CppCore::xor32 (*px32,  *py32); ,
          *pz16  = CppCore::xor16 (*px16,  *py16); ,
          *pz8   = CppCore::xor8  (*px8,   *py8);)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_XYZ(x, y, z, true, true, true,
          CPPCORE_CHUNK_STORE128(UINT, pz128, CppCore::xor128(CPPCORE_CHUNK_LOAD128(UINT, px128), CPPCORE_CHUNK_LOAD128(UINT, py128)));,
          *pz64  = CppCore::xor64 (*px64,  *py64); ,
@@ -1526,6 +1582,14 @@ namespace CppCore
    {
       return _mm_and_si128(x, y);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns x & y for 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32x4_t and128(const uint32x4_t& x, const uint32x4_t& y)
+   {
+      return vandq_u32(x, y);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -1571,7 +1635,7 @@ namespace CppCore
          *pz32  = CppCore::and32 (*px32,  *py32); ,
          *pz16  = CppCore::and16 (*px16,  *py16); ,
          *pz8   = CppCore::and8  (*px8,   *py8);)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_XYZ(x, y, z, true, true, true,
          CPPCORE_CHUNK_STORE128(UINT, pz128, CppCore::and128(CPPCORE_CHUNK_LOAD128(UINT, px128), CPPCORE_CHUNK_LOAD128(UINT, py128)));,
          *pz64  = CppCore::and64 (*px64,  *py64); ,
@@ -1663,6 +1727,14 @@ namespace CppCore
    {
       return _mm_xor_si128(x, _mm_set1_epi64x(-1LL));
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns ~x for 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32x4_t not128(const uint32x4_t& x)
+   {
+      return vmvnq_u32(x);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -1708,7 +1780,7 @@ namespace CppCore
          *py32  = CppCore::not32 (*px32); ,
          *py16  = CppCore::not16 (*px16); ,
          *py8   = CppCore::not8  (*px8);)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_XY(x, y, true, true,
          CPPCORE_CHUNK_STORE128(UINT, py128, CppCore::not128(CPPCORE_CHUNK_LOAD128(UINT, px128)));,
          *py64  = CppCore::not64 (*px64); ,
@@ -2511,19 +2583,38 @@ namespace CppCore
       return CppCore::popcnt32(v);
    }
 
+#if defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
    /// <summary>
-   /// Counts the number of trailing zeros in any sized integer.
+   /// Counts the number of bits set to 1 in 128-bit NEON integer.
+   /// </summary>
+   static INLINE uint32_t popcnt128(const uint32x4_t& v)
+   {
+      return vaddvq_u8(vcntq_u8(vreinterpretq_u8_u32(v)));
+   }
+#endif
+
+   /// <summary>
+   /// Counts the number of bits set to 1 in any sized integer.
    /// </summary>
    template<typename UINT>
    static INLINE uint32_t popcnt(const UINT& x)
    {
       uint32_t r = 0U;
+   #if defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      CPPCORE_CHUNK_PROCESS128_X(x, true,
+         r += CppCore::popcnt128(CPPCORE_CHUNK_LOAD128(UINT, px128)); ,
+         r += CppCore::popcnt64 (*px64); ,
+         r += CppCore::popcnt32 (*px32); ,
+         r += CppCore::popcnt16 (*px16); ,
+         r += CppCore::popcnt8  (*px8);)
+   #else
       CPPCORE_CHUNK_PROCESS_X(x, true,
          r += CppCore::popcnt64(*px64); ,
          r += CppCore::popcnt32(*px32); ,
          r += CppCore::popcnt16(*px16); ,
          r += CppCore::popcnt8 (*px8);
       )
+   #endif
       return r;
    }
 
@@ -3074,6 +3165,16 @@ namespace CppCore
          0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15);
       return _mm_shuffle_epi8(v, BSWAP_MASK);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Swaps byte order in 128-bit unsigned integer.
+   /// Requires NEON.
+   /// </summary>
+   static INLINE uint32x4_t byteswap128(uint32x4_t v)
+   {
+      v = vreinterpretq_u32_u8(vrev64q_u8(vreinterpretq_u8_u32(v)));
+      return vextq_u32(v, v, 2);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3132,6 +3233,14 @@ namespace CppCore
    {
       return _mm_set1_epi8(v);
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Duplicates v into all bytes of 128-Bit NEON Integer
+   /// </summary>
+   static INLINE uint32x4_t bytedup128(const uint8_t v)
+   {
+      return vreinterpretq_u32_u8(vdupq_n_u8(v));
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -3186,8 +3295,8 @@ namespace CppCore
          *px32  = dup32; ,
          *px16  = dup16; ,
          *px8   = v;)
-   #elif defined(CPPCORE_CPUFEAT_SSE2)
-      const __m128i dup128 = CppCore::bytedup128(v);
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+      const auto dup128 = CppCore::bytedup128(v);
       CPPCORE_CHUNK_PROCESS128_X(x, true,
          CPPCORE_CHUNK_STORE128(UINT, px128, dup128); ,
          *px64  = dup64; ,
@@ -3239,7 +3348,9 @@ namespace CppCore
    /// </remarks>
    static INLINE uint8_t bitswap8(uint8_t x)
    {
-   #if defined(CPPCORE_CPU_64BIT)
+   #if defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_bitreverse8)
+      return __builtin_bitreverse8(x);
+   #elif defined(CPPCORE_CPU_64BIT)
       return (uint8_t)(((x * 0x80200802ULL) & 0x0884422110ULL) * 0x0101010101ULL >> 32);
    #else
       return (uint8_t)(((x * 0x0802LU & 0x22110LU) | (x * 0x8020LU & 0x88440LU)) * 0x10101LU >> 16);
@@ -3251,7 +3362,9 @@ namespace CppCore
    /// </summary>
    static INLINE uint32_t bitswap32(uint32_t x)
    {
-   #if defined(CPPCORE_CPU_ARM64)
+   #if defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_bitreverse32)
+      return __builtin_bitreverse32(x);
+   #elif defined(CPPCORE_CPU_ARM64)
       uint64_t x64 = x;
       __asm__("RBIT %0, %1" : "=r" (x64) : "r" (x64));
       return (uint32_t)(x64 >> 32);
@@ -3271,7 +3384,9 @@ namespace CppCore
    /// </summary>
    static INLINE uint64_t bitswap64(uint64_t x)
    {
-   #if defined(CPPCORE_CPU_ARM64)
+   #if defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_bitreverse64)
+      return __builtin_bitreverse64(x);
+   #elif defined(CPPCORE_CPU_ARM64)
       __asm__("RBIT %0, %1" : "=r" (x) : "r" (x));
       return x;
    #elif defined(CPPCORE_CPU_ARM)
@@ -3283,7 +3398,7 @@ namespace CppCore
       x = ((x >>  2) & 0x3333333333333333ULL) | ((x & 0x3333333333333333ULL) << 2);
       x = ((x >>  4) & 0x0F0F0F0F0F0F0F0FULL) | ((x & 0x0F0F0F0F0F0F0F0FULL) << 4);
       return CppCore::byteswap64(x); // BSWAP on INTEL
-#endif
+   #endif
    }
 
    /// <summary>
@@ -3291,7 +3406,11 @@ namespace CppCore
    /// </summary>
    static INLINE uint16_t bitswap16(uint16_t x)
    {
+   #if defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_bitreverse16)
+      return __builtin_bitreverse16(x);
+   #else
       return (uint16_t)(CppCore::bitswap32(x) >> 16);
+   #endif
    }
 
 #if defined(CPPCORE_CPUFEAT_SSSE3)
@@ -3310,6 +3429,16 @@ namespace CppCore
       return CppCore::byteswap128(_mm_xor_si128(
          _mm_shuffle_epi8(HIGHER_MASK, _mm_and_si128(x, AND_MASK)),
          _mm_shuffle_epi8(LOWER_MASK,  _mm_and_si128(_mm_srli_epi16(x, 4), AND_MASK))));
+   }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Reverse Bits in 128-Bit Integer.
+   /// Requires ARM64 NEON.
+   /// </summary>
+   static INLINE uint32x4_t bitswap128(uint32x4_t x)
+   {
+      x = vreinterpretq_u32_u8(vrbitq_u8(vreinterpretq_u8_u32(x)));
+      return CppCore::byteswap128(x);
    }
 #endif
 
@@ -3403,6 +3532,16 @@ namespace CppCore
          CppCore::loadr32(&(((uint32_t*)mem)[3])));
    #endif
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Loads 128-bit unsigned integer in reverse byte order.
+   /// Requires NEON.
+   /// </summary>
+   template<bool ALIGNED = false>
+   static INLINE uint32x4_t loadr128(const uint32x4_t mem[1])
+   {
+      return CppCore::byteswap128(vreinterpretq_u32_u8(vld1q_u8((const uint8_t*)mem)));
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3486,6 +3625,16 @@ namespace CppCore
       CppCore::storer32(&((uint32_t*)mem)[0], ((uint32_t*)&v)[3]);
    #endif
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Stores 128-bit unsigned integer in reverse byte order.
+   /// Requires NEON.
+   /// </summary>
+   template<bool ALIGNED = false>
+   static INLINE void storer128(uint32x4_t mem[1], const uint32x4_t v)
+   {
+      vst1q_u8((uint8_t*)mem, vreinterpretq_u8_u32(CppCore::byteswap128(v)));
+   }
 #endif
 
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3502,11 +3651,11 @@ namespace CppCore
       if constexpr (sizeof(v) == 2)  { *(uint16_t*)&v = CppCore::byteswap16(*(uint16_t*)&v); return; }
       if constexpr (sizeof(v) == 4)  { *(uint32_t*)&v = CppCore::byteswap32(*(uint32_t*)&v); return; }
       if constexpr (sizeof(v) == 8)  { *(uint64_t*)&v = CppCore::byteswap64(*(uint64_t*)&v); return; }
-   #if defined(CPPCORE_CPUFEAT_SSSE3)
-      if constexpr (sizeof(v) == 16) { *(__m128i*)&v = CppCore::byteswap128(*(__m128i*)&v); return; }
+   #if defined(CPPCORE_CPUFEAT_SSSE3) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+      if constexpr (sizeof(v) == 16) { CPPCORE_CHUNK_STORE128(UINT, &v, CppCore::byteswap128(CPPCORE_CHUNK_LOAD128(UINT, &v))); return; }
    #endif
    #if defined(CPPCORE_CPUFEAT_AVX2)
-      if constexpr (sizeof(v) == 32) { *(__m256i*)&v = CppCore::byteswap256(*(__m256i*)&v); return; }
+      if constexpr (sizeof(v) == 32) { CPPCORE_CHUNK_STORE256(UINT, &v, CppCore::byteswap256(CPPCORE_CHUNK_LOAD256(UINT, &v))); return; }
    #endif
    #if defined(CPPCORE_CPUFEAT_AVX2)
       CPPCORE_CHUNK_PROCESS256_X_HALF(v,
@@ -3516,9 +3665,9 @@ namespace CppCore
          uint32_t t = CppCore::loadr32 (pxs32);  *pxs32 = CppCore::loadr32(pxe32); *pxe32 = t;,
          uint16_t t = CppCore::loadr16 (pxs16);  *pxs16 = CppCore::loadr16(pxe16); *pxe16 = t;,
          uint8_t  t = *pxs8;                     *pxs8 = *pxe8;                    *pxe8  = t;, )
-   #elif defined(CPPCORE_CPUFEAT_SSSE3)
+   #elif defined(CPPCORE_CPUFEAT_SSSE3) || defined(CPPCORE_CPUFEAT_ARM_NEON)
       CPPCORE_CHUNK_PROCESS128_X_HALF(v,
-         __m128i  t = CppCore::loadr128(pxs128); CPPCORE_CHUNK_STORE128(UINT, pxs128, CppCore::loadr128(pxe128)); CPPCORE_CHUNK_STORE128(UINT, pxe128, t),
+         auto     t = CppCore::loadr128(pxs128); CPPCORE_CHUNK_STORE128(UINT, pxs128, CppCore::loadr128(pxe128)); CPPCORE_CHUNK_STORE128(UINT, pxe128, t),
          uint64_t t = CppCore::loadr64 (pxs64);  *pxs64 = CppCore::loadr64(pxe64); *pxe64 = t;,
          uint32_t t = CppCore::loadr32 (pxs32);  *pxs32 = CppCore::loadr32(pxe32); *pxe32 = t;,
          uint16_t t = CppCore::loadr16 (pxs16);  *pxs16 = CppCore::loadr16(pxe16); *pxe16 = t;,
@@ -3562,6 +3711,18 @@ namespace CppCore
    static INLINE uint32_t zbyteidxl128(const __m128i& v)
    {
       return CppCore::lzcnt32(bytemaskequal128(v, _mm_setzero_si128())) - 16U;
+   }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns index (0-15) of first 0x00 byte in 128-Bit integer or 16 if none found (counted from left).
+   /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
+   /// </summary>
+   static INLINE uint32_t zbyteidxl128(const uint32x4_t& v)
+   {
+      const uint8x16_t eq = vceqq_u8(vreinterpretq_u8_u32(v), vdupq_n_u8(0U));
+      // Keep four bits per byte by narrowing each pair of comparison results.
+      const uint8x8_t mask = vshrn_n_u16(vreinterpretq_u16_u8(eq), 4);
+      return CppCore::lzcnt64(vget_lane_u64(vreinterpret_u64_u8(mask), 0)) >> 2;
    }
 #endif
 
@@ -3613,12 +3774,24 @@ namespace CppCore
 
 #if defined(CPPCORE_CPUFEAT_SSE2)
    /// <summary>
-   /// Returns index (0-15) of first 0x00 byte in 128-Bit integer or 32 if none found (counted from right).
+   /// Returns index (0-15) of first 0x00 byte in 128-Bit integer or 16 if none found (counted from right).
    /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
    /// </summary>
    static INLINE uint32_t zbyteidxr128(const __m128i& v)
    {
-      return CppCore::tzcnt32(CppCore::bytemaskequal128(v, _mm_setzero_si128()));
+      return CppCore::tzcnt32(CppCore::bytemaskequal128(v, _mm_setzero_si128()) | 0x10000U);
+   }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns index (0-15) of first 0x00 byte in 128-Bit integer or 16 if none found (counted from right).
+   /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
+   /// </summary>
+   static INLINE uint32_t zbyteidxr128(const uint32x4_t& v)
+   {
+      const uint8x16_t eq = vceqq_u8(vreinterpretq_u8_u32(v), vdupq_n_u8(0U));
+      // Keep four bits per byte by narrowing each pair of comparison results.
+      const uint8x8_t mask = vshrn_n_u16(vreinterpretq_u16_u8(eq), 4);
+      return CppCore::tzcnt64(vget_lane_u64(vreinterpret_u64_u8(mask), 0)) >> 2;
    }
 #endif
 
@@ -3673,6 +3846,15 @@ namespace CppCore
    {
       return CppCore::lzcnt32(bytemaskequal128(v, _mm_set1_epi8(c))) - 16U;
    }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns index (0-15) of first c byte in 128-Bit integer or 16 if none found (counted from left).
+   /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
+   /// </summary>
+   static INLINE uint32_t byteidxl128(const uint32x4_t& v, const char c)
+   {
+      return CppCore::zbyteidxl128(CppCore::xor128(v, CppCore::bytedup128(c)));
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3721,12 +3903,21 @@ namespace CppCore
 
 #if defined(CPPCORE_CPUFEAT_SSE2)
    /// <summary>
-   /// Returns index (0-15) of first c byte in 128-Bit integer or 32 if none found (counted from right).
+   /// Returns index (0-15) of first c byte in 128-Bit integer or 16 if none found (counted from right).
    /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
    /// </summary>
    static INLINE uint32_t byteidxr128(const __m128i& v, const char c)
    {
-      return CppCore::tzcnt32(bytemaskequal128(v, _mm_set1_epi8(c)));
+      return CppCore::tzcnt32(CppCore::bytemaskequal128(v, _mm_set1_epi8(c)) | 0x10000U);
+   }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+   /// <summary>
+   /// Returns index (0-15) of first c byte in 128-Bit integer or 16 if none found (counted from right).
+   /// Do not use for processing memory/many, see Memory.h for more efficient version for such case.
+   /// </summary>
+   static INLINE uint32_t byteidxr128(const uint32x4_t& v, const char c)
+   {
+      return CppCore::zbyteidxr128(CppCore::xor128(v, CppCore::bytedup128(c)));
    }
 #endif
 
