@@ -690,10 +690,15 @@ namespace CppCore
          /// <summary>
          /// Dynamic Size Array for Single Thread Access
          /// </summary>
-         template<typename T, bool CONSTRUCT = !::std::is_trivially_constructible<T>::value>
-         class ST : public Array::Base<T, ST<T, CONSTRUCT>>
+         template<
+            typename T,
+            bool CONSTRUCT = !::std::is_trivially_constructible_v<T>,
+            bool FLATCOPY  =  ::std::is_trivially_copyable_v<T>,
+            bool DESTRUCT  = !::std::is_trivially_destructible_v<T>>
+         class ST : public Array::Base<T, ST<T, CONSTRUCT, FLATCOPY, DESTRUCT>>
          {
-            friend Array::Base<T, ST<T, CONSTRUCT>>;
+            using Base = Array::Base<T, ST>;
+            friend Base;
 
          private:
             ST(const ST&) = delete;
@@ -713,11 +718,11 @@ namespace CppCore
             /// <summary>
             /// Constructor
             /// </summary>
-            INLINE ST(const size_t size = 0) : Array::Base<T, ST<T, CONSTRUCT>>(),
+            INLINE ST(const size_t size = 0) : Base(),
                mSize(size),
                mData(Memory::alignedalloc<T>(size, ALIGNMENT))
             {
-               if (CONSTRUCT)
+               if constexpr (CONSTRUCT)
                   for (size_t i = 0; i < mSize; i++)
                      new (&mData[i]) T();
             }
@@ -727,7 +732,7 @@ namespace CppCore
             /// </summary>
             INLINE ~ST()
             {
-               if (CONSTRUCT)
+               if constexpr (DESTRUCT)
                   for (size_t i = 0; i < mSize; i++)
                      mData[i].~T();
 
@@ -754,19 +759,31 @@ namespace CppCore
                   // grow
                   if (newSize > SIZE)
                   {
-                     Memory::streamcopy128x4(newData, mData, sizeof(T) * SIZE);
-                     if (CONSTRUCT)
+                     // copy existing
+                     if constexpr (FLATCOPY)
+                        Memory::streamcopy128x4(newData, mData, sizeof(T) * SIZE);
+                     else for (size_t i = 0; i < SIZE; i++)
+                        new (&newData[i]) T(mData[i]);
+
+                     // construct new ones
+                     if constexpr (CONSTRUCT)
                         for (size_t i = SIZE; i < newSize; i++)
                            new (&newData[i]) T();
                   }
                   // shrink
                   else
                   {
-                     Memory::streamcopy128x4(newData, mData, sizeof(T) * newSize);
-                     if (CONSTRUCT)
-                        for (size_t i = newSize; i < SIZE; i++)
-                           mData[i].~T();
+                     // copy existing
+                     if constexpr (FLATCOPY)
+                        Memory::streamcopy128x4(newData, mData, sizeof(T) * newSize);
+                     else for (size_t i = 0; i < newSize; i++)
+                        new (&newData[i]) T(mData[i]);
                   }
+
+                  // destruct all old ones
+                  if constexpr (DESTRUCT)
+                     for (size_t i = 0; i < SIZE; i++)
+                        mData[i].~T();
 
                   // set length to new size if we shrinked below
                   if (newSize < LEN)
@@ -789,12 +806,15 @@ namespace CppCore
 
       #ifndef CPPCORE_NO_THREADING
          /// <summary>
-         /// Fixed Size Array for Multi Thread Access
+         /// Dynamic Size Array for Multi Thread Access
          /// </summary>
-         template<class T, bool CONSTRUCT = !::std::is_trivially_constructible<T>::value>
-         class MT : public Array::MT<T, ST<T, CONSTRUCT>>
+         template<class T,
+            bool CONSTRUCT = !::std::is_trivially_constructible_v<T>,
+            bool FLATCOPY  =  ::std::is_trivially_copyable_v<T>,
+            bool DESTRUCT  = !::std::is_trivially_destructible_v<T>>
+         class MT : public Array::MT<T, ST<T, CONSTRUCT, FLATCOPY, DESTRUCT>>
          {
-            using Base = Array::MT<T, ST<T, CONSTRUCT>>;
+            using Base = Array::MT<T, ST<T, CONSTRUCT, FLATCOPY, DESTRUCT>>;
             friend Base;
 
          public:
