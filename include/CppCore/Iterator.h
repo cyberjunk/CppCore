@@ -22,10 +22,10 @@ namespace CppCore
    /// Constant Iterator Class
    /// </summary>
    template<typename T, bool REVERSE>
-   class ItC : public ItB<T, REVERSE>
+   class ItC : public ItB<const T, REVERSE>
    {
    public:
-      INLINE ItC(T* x) : ItB<T, REVERSE>(x) { }
+      INLINE ItC(const T* x) : ItB<const T, REVERSE>(x) { }
       INLINE ItC& operator++() { this->p = REVERSE ? this->p-1U : this->p+1U; return *this; }
       INLINE ItC& operator--() { this->p = REVERSE ? this->p+1U : this->p-1U; return *this; }
       INLINE const T& operator*() const { return *this->p; }

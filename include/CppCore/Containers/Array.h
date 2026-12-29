@@ -30,6 +30,11 @@ namespace CppCore
          /// </summary>
          INLINE TARRAY& thiss() { return *((TARRAY*)this); }
 
+         /// <summary>
+         /// Helper for casting this from template to final instance type.
+         /// </summary>
+         INLINE const TARRAY& thiss() const { return *((const TARRAY*)this); }
+
       public:
          /// <summary>
          /// Constructor
