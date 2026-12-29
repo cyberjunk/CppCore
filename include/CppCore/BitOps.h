@@ -647,6 +647,14 @@ namespace CppCore
       t = vpadd_u8(t, t);
       return vget_lane_u16(vreinterpret_u16_u8(t), 0);
    }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+   /// <summary>
+   /// Returns a 16-bit mask with one bit set for each equal byte in v1 and v2.
+   /// </summary>
+   INLINE static uint32_t bytemaskequal128(const v128_t& v1, const v128_t& v2)
+   {
+      return wasm_i8x16_bitmask(wasm_i8x16_eq(v1, v2));
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -887,6 +895,14 @@ namespace CppCore
    {
       return vmaxvq_u32(x) == 0U;
    }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+   /// <summary>
+   /// Returns x == 0 for 128-bit WASM integer.
+   /// </summary>
+   static INLINE bool testzero128(const v128_t& x)
+   {
+      return !wasm_v128_any_true(x);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -933,7 +949,7 @@ namespace CppCore
          if (!CppCore::testzero32 (*px32 )) return false;,
          if (!CppCore::testzero16 (*px16 )) return false;,
          if (!CppCore::testzero8  (*px8  )) return false;)
-   #elif defined(CPPCORE_CPUFEAT_SSE2) || (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON))
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
       CPPCORE_CHUNK_PROCESS128_X(x, true,
          if (!CppCore::testzero128(CPPCORE_CHUNK_LOAD128(UINT, px128))) return false;,
          if (!CppCore::testzero64 (*px64 )) return false;,
@@ -3289,6 +3305,14 @@ namespace CppCore
    {
       return vreinterpretq_u32_u8(vdupq_n_u8(v));
    }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+   /// <summary>
+   /// Duplicates v into all bytes of 128-Bit WASM Integer
+   /// </summary>
+   static INLINE v128_t bytedup128(const uint8_t v)
+   {
+      return wasm_u8x16_splat(v);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -3343,7 +3367,7 @@ namespace CppCore
          *px32  = dup32; ,
          *px16  = dup16; ,
          *px8   = v;)
-   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+   #elif defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
       const auto dup128 = CppCore::bytedup128(v);
       CPPCORE_CHUNK_PROCESS128_X(x, true,
          CPPCORE_CHUNK_STORE128(UINT, px128, dup128); ,

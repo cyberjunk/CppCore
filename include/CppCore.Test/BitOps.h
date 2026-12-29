@@ -145,21 +145,21 @@ namespace CppCore { namespace Test
             CppCore::bytemaskequal128(
                _mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), 
                _mm_set_epi64x(0xABABABABABABABABULL, 0xABABABABABABABABULL)) == 0x0000U;
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
-         const auto zero = vdupq_n_u32(0U);
-         const auto ones = vdupq_n_u32(0xFFFFFFFFU);
-         const auto ab = vdupq_n_u32(0xABABABABU);
-         uint8_t bytes[16] = {};
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         const auto zero = set128(0, 0);
+         const auto ones = set128(UINT64_MAX, UINT64_MAX);
+         const auto ab = set128(0xABABABABABABABABULL, 0xABABABABABABABABULL);
+         alignas(16) uint8_t bytes[16] = {};
          for (uint32_t i = 0; i < 16; i++)
          {
             bytes[i] = 0xFF;
-            if (CppCore::bytemaskequal128(vreinterpretq_u32_u8(vld1q_u8(bytes)), ones) != (1U << i)) return false;
+            if (CppCore::bytemaskequal128(CPPCORE_CHUNK_LOAD128(uint8_t, bytes), ones) != (1U << i)) return false;
             bytes[i] = 0;
          }
          for (uint32_t i = 0; i < 16; i++)
          {
             bytes[i] = 0xFF;
-            if (CppCore::bytemaskequal128(vreinterpretq_u32_u8(vld1q_u8(bytes)), ones) != ((2U << i) - 1U)) return false;
+            if (CppCore::bytemaskequal128(CPPCORE_CHUNK_LOAD128(uint8_t, bytes), ones) != ((2U << i) - 1U)) return false;
          }
          return
             CppCore::bytemaskequal128(zero, ones) == 0x0000U &&
@@ -594,7 +594,7 @@ namespace CppCore { namespace Test
             CppCore::testzero128(_mm_set_epi64x(0x0000000000000000ULL, 0x0000000000000001ULL)) == false &&
             CppCore::testzero128(_mm_set_epi64x(0x0000001000000100ULL, 0x0000001000100001ULL)) == false &&
             CppCore::testzero128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == false;
-      #elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #elif (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          return
             CppCore::testzero128(set128(0, 0)) &&
             !CppCore::testzero128(set128(1, 0)) &&
@@ -1263,7 +1263,7 @@ namespace CppCore { namespace Test
 
       INLINE static bool bytedup128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          return
             CppCore::equal(CppCore::bytedup128(0x00U), set128(0, 0)) &&
             CppCore::equal(CppCore::bytedup128(0xFFU), set128(UINT64_MAX, UINT64_MAX)) &&
