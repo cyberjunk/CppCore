@@ -504,34 +504,38 @@ namespace CppCore
          }
 
          /// <summary>
-         /// Complexity: O(n+k*n) , k=found matches
+         /// Complexity: O(n)
          /// </summary>
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE size_t removeAll(const KEY& key)
          {
-            // remove counter
-            size_t removed = 0;
+            const size_t LEN = mLength;
+            size_t dst;
 
-            // backwards for removal!
-            const     size_t beg = mLength - 1;
-            constexpr size_t end = numeric_limits<size_t>::max();
+            if (!findIdxUnsorted<KEY, COMPARER>(key, dst))
+               return 0;
 
-            for (size_t i = beg; i != end; i--)
+            T* data = thiss().mData;
+
+            // Only slots [dst, LEN-1) can be overwritten, including their member keys.
+            const ::std::less<const void*> less;
+            const void* addr = ::std::addressof(key);
+            if (!less(addr, data + dst) && less(addr, data + LEN - 1))
             {
-               // no match
-               if (COMPARER::nequal(thiss().mData[i], key))
-                  continue;
-
-               // found
-               else
-               {
-                  T temp;
-                  removeAt(temp, i);
-                  removed++;
-               }
+               const KEY tmp(key);
+               for (size_t src = dst + 1; src < LEN; src++)
+                  if (COMPARER::nequal(data[src], tmp))
+                     data[dst++] = data[src];
+            }
+            else
+            {
+               for (size_t src = dst + 1; src < LEN; src++)
+                  if (COMPARER::nequal(data[src], key))
+                     data[dst++] = data[src];
             }
 
-            return removed;
+            mLength = dst;
+            return LEN - dst;
          }
 
          /// <summary>
