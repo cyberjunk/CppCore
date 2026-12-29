@@ -3236,73 +3236,53 @@ namespace CppCore
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
    /// <summary>
-   /// Divides a by 3 in linear time. The quotient q may overwrite a.
+   /// Stores the remainder of a divided by 3 in r.
    /// </summary>
    template<typename UINT1, typename UINT2>
-   INLINE static void udivmodby3(const UINT1& a, UINT1& q, UINT2& r)
+   INLINE static void umodby3(const UINT1& a, UINT2& r)
    {
       static_assert(sizeof(UINT1) % 4 == 0);
       static_assert(sizeof(UINT2) % 4 == 0);
-      // The limb base is 3*K + 1, so rem contributes rem*K to the
-      // quotient and rem to the residual. The sum is at most 4.
-      uint32_t rem = 0;
+      // Both limb bases are 1 modulo 3, so each carry is worth one.
+      // sum + c never exceeds the limb maximum, even after the last add.
+      uint8_t c = 0;
+      uint32_t rem;
    #if defined(CPPCORE_CPU_64BIT)
       if constexpr (sizeof(UINT1) % 8 == 0)
       {
-         constexpr uint64_t K = UINT64_MAX / 3U;
          const uint64_t* ap = (const uint64_t*)&a;
-         uint64_t* qp = (uint64_t*)&q;
-         for (size_t i = sizeof(UINT1)/8; i-- > 0;)
-         {
-            const uint64_t x = ap[i];
-            const uint64_t d = x / 3U;
-            const uint32_t sum = rem + (uint32_t)(x - d*3U);
-            const uint32_t carry = sum >= 3U;
-            qp[i] = d + rem*K + carry;
-            rem = sum - carry*3U;
-         }
+         uint64_t sum = ap[0];
+         for (size_t i = 1; i < sizeof(UINT1)/8; i++)
+            CppCore::addcarry64(sum, ap[i], sum, c);
+         rem = (uint32_t)((sum + c) % 3U);
       }
       else
    #endif
       {
-         constexpr uint32_t K = UINT32_MAX / 3U;
          const uint32_t* ap = (const uint32_t*)&a;
-         uint32_t* qp = (uint32_t*)&q;
-         for (size_t i = sizeof(UINT1)/4; i-- > 0;)
-         {
-            const uint32_t x = ap[i];
-            const uint32_t d = x / 3U;
-            const uint32_t sum = rem + (x - d*3U);
-            const uint32_t carry = sum >= 3U;
-            qp[i] = d + rem*K + carry;
-            rem = sum - carry*3U;
-         }
+         uint32_t sum = ap[0];
+         for (size_t i = 1; i < sizeof(UINT1)/4; i++)
+            CppCore::addcarry32(sum, ap[i], sum, c);
+         rem = (sum + c) % 3U;
       }
-      r = rem;
+      CppCore::clear(r);
+      ((uint32_t*)&r)[0] = rem;
    }
 
    /// <summary>
    /// Template Specialization
    /// </summary>
-   template<> INLINE void udivmodby3<uint32_t, uint32_t>(const uint32_t& a, uint32_t& q, uint32_t& r)
+   template<> INLINE void umodby3<uint32_t, uint32_t>(const uint32_t& a, uint32_t& r)
    {
-      uint32_t l, h;
-      CppCore::umul64(a, 0xAAAAAAABU, l, h);
-      h >>= 1;
-      r = a - h*3U;
-      q = h;
+      r = a % 3U;
    }
 
    /// <summary>
    /// Template Specialization
    /// </summary>
-   template<> INLINE void udivmodby3<uint64_t, uint64_t>(const uint64_t& a, uint64_t& q, uint64_t& r)
+   template<> INLINE void umodby3<uint64_t, uint64_t>(const uint64_t& a, uint64_t& r)
    {
-      uint64_t l, h;
-      CppCore::umul128(a, 0xAAAAAAAAAAAAAAABULL, l, h);
-      h >>= 1;
-      r = a - h*3U;
-      q = h;
+      r = a % 3U;
    }
 
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
