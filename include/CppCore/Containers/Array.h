@@ -588,6 +588,9 @@ namespace CppCore
       class MT : ARR
       {
          friend Array::Base<T, ARR>;
+      private:
+         MT(const MT&) = delete;
+         MT& operator=(const MT&) = delete;
       public:
          using Base = ARR;
       protected:
