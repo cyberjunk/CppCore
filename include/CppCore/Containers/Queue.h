@@ -277,7 +277,7 @@ namespace CppCore
             while (idx > 0)
             {
                const size_t left = idx - 1;
-               if (COMPARER::less(mData[idx], mData[left]))
+               if (COMPARER::less((*this)[idx], (*this)[left]))
                {
                   swap(idx, left);
                   idx = left;
@@ -297,7 +297,7 @@ namespace CppCore
             while (idx < len - 1)
             {
                const size_t right = idx + 1;
-               if (COMPARER::less(mData[right], mData[idx]))
+               if (COMPARER::less((*this)[right], (*this)[idx]))
                {
                   swap(idx, right);
                   idx = right;
