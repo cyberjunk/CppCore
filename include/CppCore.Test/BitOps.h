@@ -20,6 +20,11 @@ namespace CppCore { namespace Test
          const uint64x2_t v = { lo, hi };
          return vreinterpretq_u32_u64(v);
       }
+   #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      INLINE static v128_t set128(uint64_t hi, uint64_t lo)
+      {
+         return wasm_u64x2_make(lo, hi);
+      }
    #endif
    public:
       INLINE static bool bytemaskequal128()
@@ -500,7 +505,7 @@ namespace CppCore { namespace Test
             CppCore::equal128(
                _mm_set_epi64x(0x1000000000000000ULL, 0xFFFFFFFFFFFFFFFFULL), 
                _mm_set_epi64x(0x1000000000000000ULL, 0xFFFFFFFFFFFFFFFFULL)) == true;
-      #elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #elif (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          const auto zero = set128(0, 0);
          const auto ones = set128(UINT64_MAX, UINT64_MAX);
          const auto mixed = set128(0x1000000000000000ULL, UINT64_MAX);
@@ -618,7 +623,7 @@ namespace CppCore { namespace Test
 
       INLINE static bool bitwise128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          const auto a = set128(0xAAAAAAAAAAAAAAAAULL, 0x5555555555555555ULL);
          const auto b = set128(0xCCCCCCCCCCCCCCCCULL, 0x3333333333333333ULL);
          auto x = a;
