@@ -25,6 +25,7 @@ namespace CppCore
       template<typename CONTAINER, typename ITEM, typename COMPARER = Comparer<ITEM, ITEM>, size_t MEMSIZE>
       INLINE static bool sort(CONTAINER& container, size_t stack[MEMSIZE])
       {
+         static_assert(MEMSIZE >= 3);
          const size_t LEN = container.length();
          if (LEN > 1)
          {

@@ -19,6 +19,9 @@ namespace CppCore
       template<class T, size_t SIZE>
       class ST
       {
+      private:
+         static_assert(SIZE > 0);
+
       protected:
          T      mData[SIZE];
          size_t mLength;
@@ -45,7 +48,7 @@ namespace CppCore
             INLINE Iterator(size_t idx, ST& queue) : mIdx(idx), mQueue(queue) { }
             INLINE T&        operator*()                           { return mQueue[mIdx];  }
             INLINE Iterator& operator++()                          { mIdx--; return *this; }
-            INLINE bool      operator!=(const Iterator& end) const { return mIdx != numeric_limits<size_t>::max(); }
+            INLINE bool      operator!=(const Iterator& oth) const { return mIdx != oth.mIdx; }
          };
 
       public:
@@ -58,7 +61,7 @@ namespace CppCore
             mIdxDequeue(0) { }
 
          INLINE Iterator begin() { return Iterator(mLength-1, *this); }
-         INLINE Iterator end()   { return Iterator(0, *this);         }
+         INLINE Iterator end()   { return Iterator(numeric_limits<size_t>::max(), *this); }
 
          /// <summary>
          /// Complexity: O(1)
