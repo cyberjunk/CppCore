@@ -3825,6 +3825,14 @@ namespace CppCore
       const uint8x8_t mask = vshrn_n_u16(vreinterpretq_u16_u8(eq), 4);
       return CppCore::lzcnt64(vget_lane_u64(vreinterpret_u64_u8(mask), 0)) >> 2;
    }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+   /// <summary>
+   /// Returns index (0-15) of first 0x00 byte from the left, or 16 if none found.
+   /// </summary>
+   static INLINE uint32_t zbyteidxl128(const v128_t& v)
+   {
+      return CppCore::lzcnt32(CppCore::bytemaskequal128(v, CppCore::bytedup128(0))) - 16U;
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3894,6 +3902,14 @@ namespace CppCore
       const uint8x8_t mask = vshrn_n_u16(vreinterpretq_u16_u8(eq), 4);
       return CppCore::tzcnt64(vget_lane_u64(vreinterpret_u64_u8(mask), 0)) >> 2;
    }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+   /// <summary>
+   /// Returns index (0-15) of first 0x00 byte from the right, or 16 if none found.
+   /// </summary>
+   static INLINE uint32_t zbyteidxr128(const v128_t& v)
+   {
+      return CppCore::tzcnt32(CppCore::bytemaskequal128(v, CppCore::bytedup128(0)) | 0x10000U);
+   }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX2)
@@ -3955,6 +3971,14 @@ namespace CppCore
    static INLINE uint32_t byteidxl128(const uint32x4_t& v, const char c)
    {
       return CppCore::zbyteidxl128(CppCore::xor128(v, CppCore::bytedup128(c)));
+   }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+   /// <summary>
+   /// Returns index (0-15) of first c byte from the left, or 16 if none found.
+   /// </summary>
+   static INLINE uint32_t byteidxl128(const v128_t& v, const char c)
+   {
+      return CppCore::lzcnt32(CppCore::bytemaskequal128(v, CppCore::bytedup128(c))) - 16U;
    }
 #endif
 
@@ -4019,6 +4043,14 @@ namespace CppCore
    static INLINE uint32_t byteidxr128(const uint32x4_t& v, const char c)
    {
       return CppCore::zbyteidxr128(CppCore::xor128(v, CppCore::bytedup128(c)));
+   }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+   /// <summary>
+   /// Returns index (0-15) of first c byte from the right, or 16 if none found.
+   /// </summary>
+   static INLINE uint32_t byteidxr128(const v128_t& v, const char c)
+   {
+      return CppCore::tzcnt32(CppCore::bytemaskequal128(v, CppCore::bytedup128(c)) | 0x10000U);
    }
 #endif
 
