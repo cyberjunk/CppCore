@@ -174,11 +174,11 @@ namespace CppCore
             size_t len = mLength;
             if (idx < len)
             {
-               len--;                              // decrement length
-               mLength = len;                      // write back new length
-               item = mHeap[idx];                  // set node at idx as return value
-               mHeap[idx] = mHeap[len];            // put last at removed position
-               fixOrderAtDown<COMPARER>(idx, len); // move down until in place again
+               len--;                     // decrement length
+               mLength = len;             // write back new length
+               item = mHeap[idx];         // set node at idx as return value
+               mHeap[idx] = mHeap[len];   // put last at removed position
+               fixOrderAt<COMPARER>(idx); // move until in place again
                return true;
             }
             return false;
