@@ -351,6 +351,22 @@ namespace CppCore
          }
 
          /// <summary>
+         /// Tries to remove an item from the HashTable and
+         /// pushes it back to the free ones directly.
+         /// </summary>
+         INLINE bool removeAndPushFree(const KEY& key, T& item)
+         {
+            if (Entry<T>* o = remove(key))
+            {
+               item = o->Data;
+               mPool.pushBack(o);
+               return true;
+            }
+            else
+               return false;
+         }
+
+         /// <summary>
          /// Dynamically determines the amount of collisions and
          /// the highest collisions found for a single bucket.
          /// Complexity: O(SIZE)
@@ -424,7 +440,7 @@ namespace CppCore
          INLINE bool remove(const KEY& key, T& item)
          {
             CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = Base::remove(key, item);
+            bool ret = Base::removeAndPushFree(key, item);
             CPPCORE_MUTEX_UNLOCK(mLock);
             return ret;
          }
