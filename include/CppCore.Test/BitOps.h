@@ -1309,7 +1309,7 @@ namespace CppCore { namespace Test
          return
             CppCore::equal128(CppCore::loadr128<false>(&v0), r0) &&
             CppCore::equal128(CppCore::loadr128<true> (&v1), r1);
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          const auto v0 = set128(0x0F0E0D0C0B0A0908ULL, 0x0706050403020100ULL);
          const auto v1 = set128(0x0001020304050607ULL, 0x08090A0B0C0D0E0FULL);
          return
@@ -1355,10 +1355,10 @@ namespace CppCore { namespace Test
          CppCore::storer128<false>(&v, _mm_set_epi8(0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F));
          if (!CppCore::equal128(v,     _mm_set_epi8(0x0F, 0x0E, 0x0D, 0x0C, 0x0B, 0x0A, 0x09, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00))) return false;
          return true;
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          const auto v0 = set128(0x0F0E0D0C0B0A0908ULL, 0x0706050403020100ULL);
          const auto v1 = set128(0x0001020304050607ULL, 0x08090A0B0C0D0E0FULL);
-         uint32x4_t v;
+         auto v = v0;
          CppCore::storer128<false>(&v, v0);
          if (!CppCore::equal(v, v1)) return false;
          CppCore::storer128<true>(&v, v1);
