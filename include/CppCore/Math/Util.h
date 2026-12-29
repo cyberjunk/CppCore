@@ -1421,7 +1421,7 @@ namespace CppCore
       l = _mulx_u64(a, b, (unsigned long long*)&h);
    #elif defined(CPPCORE_CPU_X64) && defined(CPPCORE_COMPILER_MSVC)
       l = _umul128(a, b, &h);
-   #elif defined(CPPCORE_COMPILER_CLANG) && defined(__SIZEOF_INT128__)
+   #elif defined(CPPCORE_COMPILER_CLANG) && defined(__SIZEOF_INT128__) && !defined(CPPCORE_CPU_WASM32OR64)
       __uint128_t t = (__uint128_t)a * b;
       l = (uint64_t)t;
       h = (uint64_t)(t >> 64);
