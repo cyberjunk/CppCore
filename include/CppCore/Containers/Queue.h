@@ -512,6 +512,10 @@ namespace CppCore
       template<typename T, size_t SIZE>
       class MT : ST<T, SIZE>
       {
+      private:
+         MT(const MT&) = delete;
+         MT& operator=(const MT&) = delete;
+
       protected:
          CPPCORE_MUTEX_TYPE mLock;
       public:
