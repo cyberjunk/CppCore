@@ -157,6 +157,31 @@ namespace CppCore { namespace Test { namespace Containers
          return true;
       }
 
+      INLINE static bool insertalias()
+      {
+         CppCore::Array::Fix::ST<uint32_t, 4> a;
+         for (size_t idx = 0; idx <= 3; idx++)
+         {
+            for (size_t src = 0; src < 4; src++)
+            {
+               for (uint32_t i = 0; i < 4; i++) a[i] = i;
+               a.setLength(3);
+               if (!a.insertAt(a[src], idx) || a.length() != 4) return false;
+               for (size_t i = 0; i < 4; i++)
+                  if (a[i] != (i == idx ? src : i - (i > idx))) return false;
+            }
+         }
+         if (a.insertAt(a[2], 0)) return false;
+
+         CppCore::Array::Dyn::ST<string> b(4);
+         const string value(64, 'x');
+         b.pushBack("first");
+         b.pushBack("second");
+         b.pushBack(value);
+         if (b.insertAt(b[2], 4) || !b.pushFront(b[2])) return false;
+         return b.length() == 4 && b[0] == value && b[1] == "first" && b[2] == "second" && b[3] == value;
+      }
+
       INLINE static bool modelresize()
       {
          CppCore::Array::Dyn::ST<Model, true> arr(MAXMODELS);
@@ -361,6 +386,7 @@ namespace CppCore { namespace Test { namespace VS { namespace Containers
       TEST_METHOD(MODELID_BULK)   { Assert::AreEqual(true, CppCore::Test::Containers::Array::modelid<true>()); }
       TEST_METHOD(MODELNAME)      { Assert::AreEqual(true, CppCore::Test::Containers::Array::modelname<false>()); }
       TEST_METHOD(MODELNAME_BULK) { Assert::AreEqual(true, CppCore::Test::Containers::Array::modelname<true>()); }
+      TEST_METHOD(INSERTALIAS)    { Assert::AreEqual(true, CppCore::Test::Containers::Array::insertalias()); }
       TEST_METHOD(MODELRESIZE)    { Assert::AreEqual(true, CppCore::Test::Containers::Array::modelresize()); }
       TEST_METHOD(INTEGERRESIZE)  { Assert::AreEqual(true, CppCore::Test::Containers::Array::integerresize()); }
 

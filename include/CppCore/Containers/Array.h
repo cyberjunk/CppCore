@@ -190,17 +190,29 @@ namespace CppCore
          template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool insertAt(const T& item, size_t idx)
          {
-            if (idx == mLength)
-            {
+            const size_t LEN = mLength;
+            if (idx == LEN)
                return pushBack(item);
-            }
-            else if (shiftright<FLATCOPY>(idx, 1))
+            if (idx > LEN || LEN >= thiss().size())
+               return false;
+
+            T* data = thiss().mData;
+            const T* src = ::std::addressof(item);
+            const ::std::less<const T*> less;
+
+            // The shift overwrites slots idx+1 through LEN, inclusive.
+            if (less(data + idx, src) && !less(data + LEN, src))
             {
-               thiss().mData[idx] = item;
-               return true;
+               const T tmp(item);
+               shiftright<FLATCOPY>(idx, 1);
+               data[idx] = tmp;
             }
             else
-               return false;
+            {
+               shiftright<FLATCOPY>(idx, 1);
+               data[idx] = item;
+            }
+            return true;
          }
          
          //////////////////////////////////////////////////////////////////////
