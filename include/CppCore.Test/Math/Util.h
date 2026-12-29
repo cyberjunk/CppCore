@@ -1,6 +1,7 @@
 #pragma once
 
 #include <CppCore.Test/Root.h>
+#include <CppCore/Math/BigInt.h>
 
 namespace CppCore { namespace Test { namespace Math
 {
@@ -539,8 +540,31 @@ namespace CppCore { namespace Test { namespace Math
          return true;
       }
 
+      template<typename UINT, typename WIDE>
+      INLINE static bool usquare_scalar(UINT a, const WIDE& expected)
+      {
+         WIDE r;
+         CppCore::usquare(a, r);
+         CppCore::usquare(a, a);
+         return r == expected && a == 1;
+      }
+
       INLINE static bool usquare()
       {
+         if (!usquare_scalar<uint8_t, uint16_t>(UINT8_MAX, 0xFE01U) ||
+             !usquare_scalar<uint16_t, uint32_t>(UINT16_MAX, 0xFFFE0001U) ||
+             !usquare_scalar<uint32_t, uint64_t>(UINT32_MAX, 0xFFFFFFFE00000001ULL) ||
+             !usquare_scalar<uint64_t, uint128_tg>(UINT64_MAX, uint128_tg(1, UINT64_MAX-1)) ||
+             !usquare_scalar<uint64_t, uint128_ts>(UINT64_MAX, uint128_ts(1, UINT64_MAX-1)))
+            return false;
+
+         uint128_tg g(3, 1);
+         uint128_ts s(3, 1);
+         CppCore::usquare(g, g);
+         CppCore::usquare(s, s);
+         if (g != uint128_tg(9, 6) || s != uint128_ts(9, 6))
+            return false;
+
          uint64_t a1[4]  = { 0xFFFFFFFFFFFFFFFFULL,0xFFFFFFFFFFFFFFFFULL,0xFFFFFFFFFFFFFFFFULL,0xFFFFFFFFFFFFFFFFULL };
          uint64_t r1_1[9] = { 0x0000000000000001ULL,0x0000000000000000ULL,0x0000000000000000ULL,0x0000000000000000ULL,
                             0xFFFFFFFFFFFFFFFEULL,0xFFFFFFFFFFFFFFFFULL,0xFFFFFFFFFFFFFFFFULL,0xFFFFFFFFFFFFFFFFULL,

@@ -3021,9 +3021,10 @@ namespace CppCore
    /// Simple Squaring (a*a=r) in O((n*n)/2) automatically selecting 64-Bit or 32-Bit operations and chunks.
    /// Calculates all bits of r, performing a full wide multiplication if sizeof(r) larger-equal sizeof(a)+sizeof(a).
    /// This exploits the fact that a large number of pairwise products (triangles) are identical when squaring.
+   /// The primary template requires non-overlapping input and output storage.
    /// </summary>
    template<typename UINT1, typename UINT2>
-   INLINE static void usquare(const UINT1& a, UINT2& r)
+   INLINE static void usquare(const UINT1& __restrict a, UINT2& __restrict r)
    {
       static_assert(sizeof(UINT1) != 0 && sizeof(UINT2) != 0);
       if      constexpr (sizeof(UINT1) < sizeof(size_t)) { CppCore::umul((size_t)a, (size_t)a, r); }
@@ -3059,31 +3060,34 @@ namespace CppCore
          assert((void*)&a != (void*)&r);
          uint64_t* ap = (uint64_t*)&a;
          uint64_t* rp = (uint64_t*)&r;
-         uint64_t  tl, th, k;
+         uint64_t  tl, th, ta, k;
          uint8_t   c;
          for (size_t i = NA+NA; i < NR; i++)
             rp[i] = 0ULL;
          // calculate one triangle
+         ta = ap[0];
          rp[0] = 0ULL;
          if (NA > 1 && NR > 1)
-            CppCore::umul128(ap[0], ap[1], rp[1], k);
+            CppCore::umul128(ta, ap[1], rp[1], k);
          else
             k = 0ULL;
          for (size_t j = 2; j < MIN(NA,NR); j++)
          {
-            CppCore::umul128(ap[0], ap[j], tl, th);
+            CppCore::umul128(ta, ap[j], tl, th);
             c = 0;
             CppCore::addcarry64(tl, k, rp[j], c);
             CppCore::addcarry64(th, 0ULL, k, c);
          }
          if constexpr (NA < NR)
             rp[NA] = k;
-         for (size_t i = 1; i < NA && 2*i+1 < NR; i++)
+         for (size_t i = 1; i < MIN(NA,NR/2); i++)
          {
+            ta = ap[i];
             k = 0ULL;
-            for (size_t j = i+1; j < NA && i+j < NR; j++)
+            const size_t end = MIN(NA,NR-i);
+            for (size_t j = i+1; j < end; j++)
             {
-               CppCore::umul128(ap[i], ap[j], tl, th);
+               CppCore::umul128(ta, ap[j], tl, th);
                c = 0;
                CppCore::addcarry64(tl, rp[i+j], tl, c);
                CppCore::addcarry64(th, 0ULL, th, c);
@@ -3099,8 +3103,9 @@ namespace CppCore
          CppCore::addcarry64x(rp, rp, rp, MIN(NA+NA,NR), c);
          // add diagonal terms
          c = 0;
-         for (size_t i=0, j=0; i<NA && j<NR; i++, j+=2)
+         for (size_t i = 0; i < MIN(NA, (NR+1)/2); i++)
          {
+            const size_t j = 2*i;
             CppCore::umul128(ap[i], ap[i], tl, th);
             CppCore::addcarry64(rp[j], tl, rp[j], c);
             if (j+1 < NR)
@@ -3116,31 +3121,34 @@ namespace CppCore
          assert((void*)&a != (void*)&r);
          uint32_t* ap = (uint32_t*)&a;
          uint32_t* rp = (uint32_t*)&r;
-         uint32_t  tl, th, k;
+         uint32_t  tl, th, ta, k;
          uint8_t   c;
          for (size_t i = NA+NA; i < NR; i++)
             rp[i] = 0U;
          // calculate one triangle
+         ta = ap[0];
          rp[0] = 0U;
          if (NA > 1 && NR > 1)
-            CppCore::umul64(ap[0], ap[1], rp[1], k);
+            CppCore::umul64(ta, ap[1], rp[1], k);
          else
             k = 0U;
          for (size_t j = 2; j < MIN(NA,NR); j++)
          {
-            CppCore::umul64(ap[0], ap[j], tl, th);
+            CppCore::umul64(ta, ap[j], tl, th);
             c = 0;
             CppCore::addcarry32(tl, k, rp[j], c);
             CppCore::addcarry32(th, 0ULL, k, c);
          }
          if constexpr (NA < NR)
             rp[NA] = k;
-         for (size_t i = 1; i < NA && 2*i+1 < NR; i++)
+         for (size_t i = 1; i < MIN(NA,NR/2); i++)
          {
+            ta = ap[i];
             k = 0ULL;
-            for (size_t j = i+1; j < NA && i+j < NR; j++)
+            const size_t end = MIN(NA,NR-i);
+            for (size_t j = i+1; j < end; j++)
             {
-               CppCore::umul64(ap[i], ap[j], tl, th);
+               CppCore::umul64(ta, ap[j], tl, th);
                c = 0;
                CppCore::addcarry32(tl, rp[i+j], tl, c);
                CppCore::addcarry32(th, 0ULL, th, c);
@@ -3156,14 +3164,71 @@ namespace CppCore
          CppCore::addcarry32x(rp, rp, rp, MIN(NA+NA,NR), c);
          // add diagonal terms
          c = 0;
-         for (size_t i=0, j=0; i<NA && j<NR; i++, j+=2)
+         for (size_t i = 0; i < MIN(NA, (NR+1)/2); i++)
          {
+            const size_t j = 2*i;
             CppCore::umul64(ap[i], ap[i], tl, th);
             CppCore::addcarry32(rp[j], tl, rp[j], c);
             if (j+1 < NR)
                CppCore::addcarry32(rp[j+1], th, rp[j+1], c);
          }
       }
+   }
+
+   /// <summary>
+   /// Template Specialization for 8x8=8
+   /// </summary>
+   template<> INLINE void usquare(const uint8_t& a, uint8_t& r)
+   {
+      r = a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 8x8=16
+   /// </summary>
+   template<> INLINE void usquare(const uint8_t& a, uint16_t& r)
+   {
+      r = (uint16_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 16x16=16
+   /// </summary>
+   template<> INLINE void usquare(const uint16_t& a, uint16_t& r)
+   {
+      r = (uint16_t)((uint32_t)a * a);
+   }
+
+   /// <summary>
+   /// Template Specialization for 16x16=32
+   /// </summary>
+   template<> INLINE void usquare(const uint16_t& a, uint32_t& r)
+   {
+      r = (uint32_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 32x32=32
+   /// </summary>
+   template<> INLINE void usquare(const uint32_t& a, uint32_t& r)
+   {
+      r = a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 32x32=64
+   /// </summary>
+   template<> INLINE void usquare(const uint32_t& a, uint64_t& r)
+   {
+      r = (uint64_t)a * a;
+   }
+
+   /// <summary>
+   /// Template Specialization for 64x64=64
+   /// </summary>
+   template<> INLINE void usquare(const uint64_t& a, uint64_t& r)
+   {
+      r = a * a;
    }
 
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
