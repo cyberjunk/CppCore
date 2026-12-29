@@ -112,7 +112,7 @@ namespace CppCore
                return *this;
             }
             INLINE T& operator*() { return mEntry->Data; }
-            INLINE bool operator!=(const Iterator& end) const { return mEntry != 0; }
+            INLINE bool operator!=(const Iterator& other) const { return mEntry != other.mEntry; }
          };
 
       public:
