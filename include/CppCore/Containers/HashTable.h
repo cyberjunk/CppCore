@@ -132,7 +132,7 @@ namespace CppCore
          /// <summary>
          /// Iterator end()
          /// </summary>
-         INLINE Iterator end() { return Iterator(mLength - 1, *this); }
+         INLINE Iterator end() { return Iterator(TABLESIZE, *this); }
 
          /// <summary>
          /// Complexity: O(1)
