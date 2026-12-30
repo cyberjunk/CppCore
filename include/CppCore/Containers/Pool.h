@@ -31,6 +31,12 @@ namespace CppCore
          template<class T, size_t SIZE>
          class Base
          {
+            static_assert(SIZE > 0);
+
+         private:
+            Base(const Base&) = delete;
+            Base& operator=(const Base&) = delete;
+
          protected:
             T mPool[SIZE];
             INLINE Base() { }
@@ -104,6 +110,12 @@ namespace CppCore
          template<class T, size_t SIZE>
          class ST
          {
+            static_assert(SIZE > 0);
+
+         private:
+            ST(const ST&) = delete;
+            ST& operator=(const ST&) = delete;
+
          protected:
             Array::Fix::ST<T*, SIZE> mInstances;
             Array::Fix::ST<T*, SIZE> mFree;
@@ -111,6 +123,8 @@ namespace CppCore
          public:
             INLINE ST(const size_t initSize = SIZE/8)
             {
+               assert(initSize <= SIZE);
+
                // push the pre allocated ones on the stack
                for (size_t i = 0; i < initSize; i++)
                {
@@ -140,9 +154,18 @@ namespace CppCore
                if (mFree.popBack(item))
                   return true;
 
-               T* t = new T();         // create new instance
-               mInstances.pushBack(t); // push to internal instance tracking
-               item = t;               // return it
+               // create new instance
+               T* t = new T();
+
+               // try to track it
+               if (!mInstances.pushBack(t))
+               {
+                  delete t;
+                  return false;
+               }
+
+               // return it
+               item = t;
 
                return true;
             }
@@ -159,6 +182,12 @@ namespace CppCore
          template<class T, size_t SIZE>
          class MT
          {
+            static_assert(SIZE > 0);
+
+         private:
+            MT(const MT&) = delete;
+            MT& operator=(const MT&) = delete;
+
          protected:
             Array::Fix::MT<T*, SIZE> mInstances;
             Array::Fix::MT<T*, SIZE> mFree;
@@ -166,6 +195,8 @@ namespace CppCore
          public:
             INLINE MT(const size_t initSize = SIZE/8)
             {
+               assert(initSize <= SIZE);
+
                // pre-created specified count
                for (size_t i = 0; i < initSize; i++)
                {
@@ -195,9 +226,18 @@ namespace CppCore
                if (mFree.popBack(item))
                   return true;
 
-               T* t = new T();         // create new instance
-               mInstances.pushBack(t); // add to tracked instances
-               item = t;               // return it
+               // create new instance
+               T* t = new T();
+
+               // try to track it
+               if (!mInstances.pushBack(t))
+               {
+                  delete t;
+                  return false;
+               }
+
+               // return it
+               item = t;
 
                return true;
             }

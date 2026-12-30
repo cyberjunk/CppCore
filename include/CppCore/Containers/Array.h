@@ -594,7 +594,7 @@ namespace CppCore
       public:
          using Base = ARR;
       protected:
-         CPPCORE_MUTEX_TYPE mLock;
+         mutable CPPCORE_MUTEX_TYPE mLock;
       public:
          INLINE MT() : ARR() { CPPCORE_MUTEX_INIT(mLock); }
          INLINE MT(const size_t size) : ARR(size) { CPPCORE_MUTEX_INIT(mLock); }
@@ -649,14 +649,14 @@ namespace CppCore
             ARR::clear();
             CPPCORE_MUTEX_UNLOCK(mLock);
          }
-         INLINE size_t length()
+         INLINE size_t length() const
          {
             CPPCORE_MUTEX_LOCK(mLock);
             size_t ret = ARR::length();
             CPPCORE_MUTEX_UNLOCK(mLock);
             return ret;
          }
-         INLINE size_t size()
+         INLINE size_t size() const
          {
             CPPCORE_MUTEX_LOCK(mLock);
             size_t ret = ARR::size();
