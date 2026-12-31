@@ -907,7 +907,37 @@ namespace CppCore
                return false;
          return true;
       }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Returns true if m1 and m2 have n128 identical 128-Bit chunks.
+      /// Requires ARM64 NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static bool equal128(const uint32x4_t* m1, const uint32x4_t* m2, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            if (!CppCore::equal128(
+               vreinterpretq_u32_u8(vld1q_u8((const uint8_t*)&m1[i])),
+               vreinterpretq_u32_u8(vld1q_u8((const uint8_t*)&m2[i]))))
+               return false;
+         return true;
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Returns true if m1 and m2 have n128 identical 128-Bit chunks.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static bool equal128(const v128_t* m1, const v128_t* m2, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            if (!CppCore::equal128(wasm_v128_load(&m1[i]), wasm_v128_load(&m2[i])))
+               return false;
+         return true;
+      }
+#endif
 
+#if defined(CPPCORE_CPUFEAT_SSE2)
       /// <summary>
       /// Returns true if m1 and m2 have n128 identical 128-Bit chunks.
       /// Requires SSE2.
@@ -1013,9 +1043,27 @@ namespace CppCore
                return false;
             m1 += 16U; m2 += 16U;
          }
+      #elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+         while (m1 + 16U <= end)
+         {
+            if (!equal128<false>((uint32x4_t*)m1, (uint32x4_t*)m2, 1))
+               return false;
+            m1 += 16U; m2 += 16U;
+         }
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         while (m1 + 16U <= end)
+         {
+            if (!equal128<false>((v128_t*)m1, (v128_t*)m2, 1))
+               return false;
+            m1 += 16U; m2 += 16U;
+         }
       #endif
       #if defined(CPPCORE_CPU_64BIT)
       #if defined(CPPCORE_CPUFEAT_SSE2)
+         if (m1 + 8U <= end)
+      #elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+         if (m1 + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          if (m1 + 8U <= end)
       #else
          while (m1 + 8U <= end)

@@ -52,82 +52,32 @@ namespace CppCore { namespace Test
       }
       INLINE static bool equal128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSE2)
-         CPPCORE_ALIGN16 uint64_t m11[] = { 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m12[] = { 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL };
-
-         CPPCORE_ALIGN16 uint64_t m21[] = { 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m22[] = { 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000100000010000ULL, 0x0000000000000000ULL };
-
-         CPPCORE_ALIGN16 uint64_t m31[] = { 0xFE83AB71FE83AB71ULL, 0xFE83AB71FE83AB71ULL };
-         CPPCORE_ALIGN16 uint64_t m32[] = { 0xFE83AB71FE83AB71ULL, 0xFE83AB71FE83AB71ULL };
-
-         CPPCORE_ALIGN16 uint64_t m41[] = { 0x0E83AB71FE83AB71ULL, 0xFE83AB71FE83AB71ULL };
-         CPPCORE_ALIGN16 uint64_t m42[] = { 0xFE83AB71FE83AB71ULL, 0xFE83AB71FE83AB71ULL };
-
-         CPPCORE_ALIGN16 uint64_t m51[]  = { 0x0000000000000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m52[]  = { 0x0000000000000001ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m53[]  = { 0x0000000000000100ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m54[]  = { 0x0000000000010000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m55[]  = { 0x0000000001000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m56[]  = { 0x0000000100000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m57[]  = { 0x0000010000000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m58[]  = { 0x0001000000000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m59[]  = { 0x0100000000000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m510[] = { 0x0000000000000000ULL, 0x0000000000000001ULL };
-         CPPCORE_ALIGN16 uint64_t m511[] = { 0x0000000000000000ULL, 0x0000000000000100ULL };
-         CPPCORE_ALIGN16 uint64_t m512[] = { 0x0000000000000000ULL, 0x0000000000010000ULL };
-         CPPCORE_ALIGN16 uint64_t m513[] = { 0x0000000000000000ULL, 0x0000000001000000ULL };
-         CPPCORE_ALIGN16 uint64_t m514[] = { 0x0000000000000000ULL, 0x0000000100000000ULL };
-         CPPCORE_ALIGN16 uint64_t m515[] = { 0x0000000000000000ULL, 0x0000010000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m516[] = { 0x0000000000000000ULL, 0x0001000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m517[] = { 0x0000000000000000ULL, 0x0100000000000000ULL };
-
-         if (!CppCore::Memory::equal128<false>((__m128i*)&m11, (__m128i*)&m12, 2)) return false;
-         if (!CppCore::Memory::equal128<true> ((__m128i*)&m11, (__m128i*)&m12, 2)) return false;
-
-         if (CppCore::Memory::equal128<false>((__m128i*)&m21, (__m128i*)&m22, 2)) return false;
-         if (CppCore::Memory::equal128<true> ((__m128i*)&m21, (__m128i*)&m22, 2)) return false;
-
-         if (!CppCore::Memory::equal128<false>((__m128i*)&m31, (__m128i*)&m32, 1)) return false;
-         if (!CppCore::Memory::equal128<true> ((__m128i*)&m31, (__m128i*)&m32, 1)) return false;
-
-         if (CppCore::Memory::equal128<false>((__m128i*)&m41, (__m128i*)&m42, 1)) return false;
-         if (CppCore::Memory::equal128<true> ((__m128i*)&m41, (__m128i*)&m42, 1)) return false;
-
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m52,  1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m53,  1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m54,  1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m55,  1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m56,  1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m57,  1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m58,  1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m59,  1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m510, 1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m511, 1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m512, 1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m513, 1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m514, 1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m515, 1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m516, 1)) return false;
-         if (CppCore::Memory::equal128<false>((__m128i*)&m51, (__m128i*)&m517, 1)) return false;
-
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m52,  1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m53,  1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m54,  1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m55,  1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m56,  1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m57,  1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m58,  1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m59,  1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m510, 1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m511, 1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m512, 1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m513, 1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m514, 1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m515, 1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m516, 1)) return false;
-         if (CppCore::Memory::equal128<true>((__m128i*)&m51, (__m128i*)&m517, 1)) return false;
+      #if defined(CPPCORE_CPUFEAT_SSE2) || (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         #if defined(CPPCORE_CPUFEAT_SSE2)
+         using V = __m128i;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         using V = uint32x4_t;
+         #else
+         using V = v128_t;
+         #endif
+         CPPCORE_ALIGN16 uint8_t a[48] = {};
+         CPPCORE_ALIGN16 uint8_t b[48] = {};
+         if (!CppCore::Memory::equal128<true>((const V*)a, (const V*)b, 2)) return false;
+         for (size_t i = 0; i < sizeof(a); i++)
+            a[i] = b[i] = (uint8_t)(i + 1);
+         for (size_t i = 0; i < 32; i++)
+         {
+            b[i] ^= 1;
+            if (CppCore::Memory::equal128<true>((const V*)a, (const V*)b, 2)) return false;
+            if (CppCore::Memory::equal128<true>((const V*)a, (const V*)b, 1) != (i >= 16)) return false;
+            b[i] ^= 1;
+            b[i + 1] ^= 0x80;
+            if (CppCore::Memory::equal128<false>((const V*)(a + 1), (const V*)(b + 1), 2)) return false;
+            b[i + 1] ^= 0x80;
+         }
+         if (!CppCore::Memory::equal128<false>((const V*)(a + 1), (const V*)(b + 1), 2)) return false;
+         b[0] ^= 1;
+         if (!CppCore::Memory::equal128<false>((const V*)a, (const V*)b, 0)) return false;
       #endif
          return true;
       }
@@ -390,7 +340,15 @@ namespace CppCore { namespace Test
       }
       INLINE static bool equal()
       {
-         //TODO: This is not enough if AVX512 is enabled in it
+         CPPCORE_ALIGN16 uint8_t lhs[80] = {};
+         CPPCORE_ALIGN16 uint8_t rhs[80] = {};
+         for (size_t i = 0; i < 65; i++)
+         {
+            rhs[i + 3] = 1;
+            if (!CppCore::Memory::equal(lhs + 1, rhs + 3, i)) return false;
+            if (CppCore::Memory::equal(lhs + 1, rhs + 3, i + 1)) return false;
+            rhs[i + 3] = 0;
+         }
          const bool a =
             CppCore::Memory::equal("", "", 0) == true &&
             CppCore::Memory::equal("1", "1", 1) == true &&
