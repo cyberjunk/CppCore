@@ -1,6 +1,7 @@
 #pragma once
 
 #include <CppCore/Root.h>
+#include <CppCore/LockGuard.h>
 #include <CppCore/Containers/Util/Comparer.h>
 #include <CppCore/Containers/Pool.h>
 #include <CppCore/Hash/Murmur3.h>
@@ -419,30 +420,23 @@ namespace CppCore
          INLINE size_t size() const { return TABLESIZE; }
          INLINE void clear()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             Base::clear();
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
          INLINE bool find(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = Base::find(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return Base::find(key, item);
          }
          INLINE bool insert(const KEY& key, const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = Base::insert(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return Base::insert(key, item);
          }
          INLINE bool remove(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = Base::removeAndPushFree(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return Base::removeAndPushFree(key, item);
          }
       };
    #endif
