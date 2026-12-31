@@ -2261,7 +2261,7 @@ namespace CppCore
       #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
          CPPCORE_MEMORY_PROCESS_128X4(len,
             vst1q_u8((uint8_t*)memd, vld1q_u8((const uint8_t*)mems)); memd += 16U; mems += 16U;,
-            *((uint64_t*)memd) = *((uint64_t*)mems); memd += 8U; mems += 8U;,
+            vst1_u8((uint8_t*)memd, vld1_u8((uint8_t*)mems)); memd += 8U; mems += 8U;,
             *((uint32_t*)memd) = *((uint32_t*)mems); memd += 4U; mems += 4U;,
             *((uint16_t*)memd) = *((uint16_t*)mems); memd += 2U; mems += 2U;,
             *((uint8_t*) memd) = *((uint8_t*) mems); memd += 1U; mems += 1U;);
@@ -2320,7 +2320,7 @@ namespace CppCore
       #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
          CPPCORE_MEMORY_PROCESS_128X4(len,
             memd -= 16U; mems -= 16U; vst1q_u8((uint8_t*)memd, vld1q_u8((uint8_t*)mems));,
-            memd -=  8U; mems -=  8U; *((uint64_t*)memd) = *((uint64_t*)mems);,
+            memd -=  8U; mems -=  8U; vst1_u8((uint8_t*)memd, vld1_u8((uint8_t*)mems));,
             memd -=  4U; mems -=  4U; *((uint32_t*)memd) = *((uint32_t*)mems);,
             memd -=  2U; mems -=  2U; *((uint16_t*)memd) = *((uint16_t*)mems);,
             memd -=  1U; mems -=  1U; *((uint8_t*) memd) = *((uint8_t*) mems);)
