@@ -1370,6 +1370,16 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1446,6 +1456,20 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1562,6 +1586,28 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1710,6 +1756,28 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++)); _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++)); _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1930,6 +1998,44 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++)); _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++)); _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;

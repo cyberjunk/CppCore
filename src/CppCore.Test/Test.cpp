@@ -433,6 +433,7 @@ int main()
    TEST(CppCore::Test::Memory::singlecopy512,          "singlecopy512:          ", std::endl);
    TEST(CppCore::Test::Memory::singlecopy1024,         "singlecopy1024:         ", std::endl);
    TEST(CppCore::Test::Memory::singlecopy2048,         "singlecopy2048:         ", std::endl);
+   TEST(CppCore::Test::Memory::singlecopy4096,         "singlecopy4096:         ", std::endl);
    TEST(CppCore::Test::Memory::copy32,                 "copy32:                 ", std::endl);
    TEST(CppCore::Test::Memory::copy64,                 "copy64:                 ", std::endl);
    TEST(CppCore::Test::Memory::copy128,                "copy128:                ", std::endl);

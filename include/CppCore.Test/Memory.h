@@ -527,19 +527,19 @@ namespace CppCore { namespace Test
       }
       INLINE static bool singlecopy256()
       {
-         CPPCORE_ALIGN32 char src[32];
-         CPPCORE_ALIGN32 char dst[32];
+         CPPCORE_ALIGN32 char src[33];
+         CPPCORE_ALIGN32 char dst[36] = {};
          Random::Default32 rnd;
-         for (size_t i = 0; i < 32; i++)
+         for (size_t i = 0; i < sizeof(src); i++)
             src[i] = (char)rnd.next();
-         CppCore::Memory::singlecopy256<1, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 32))
+         CppCore::Memory::singlecopy256<1, 1>(dst + 3, src + 1);
+         if (dst[2] || dst[35] || ::memcmp(src + 1, dst + 3, 32))
             return false;
-         CppCore::Memory::singlecopy256<1, 32>(dst, src);
-         if (0 != ::memcmp(src, dst, 32))
+         CppCore::Memory::singlecopy256<1, 32>(dst + 3, src);
+         if (dst[2] || dst[35] || ::memcmp(src, dst + 3, 32))
             return false;
-         CppCore::Memory::singlecopy256<32, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 32))
+         CppCore::Memory::singlecopy256<32, 1>(dst, src + 1);
+         if (0 != ::memcmp(src + 1, dst, 32))
             return false;
          CppCore::Memory::singlecopy256<32, 32>(dst, src);
          if (0 != ::memcmp(src, dst, 32))
@@ -548,19 +548,19 @@ namespace CppCore { namespace Test
       }
       INLINE static bool singlecopy512()
       {
-         CPPCORE_ALIGN64 char src[64];
-         CPPCORE_ALIGN64 char dst[64];
+         CPPCORE_ALIGN64 char src[65];
+         CPPCORE_ALIGN64 char dst[68] = {};
          Random::Default32 rnd;
-         for (size_t i = 0; i < 64; i++)
+         for (size_t i = 0; i < sizeof(src); i++)
             src[i] = (char)rnd.next();
-         CppCore::Memory::singlecopy512<1, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 64))
+         CppCore::Memory::singlecopy512<1, 1>(dst + 3, src + 1);
+         if (dst[2] || dst[67] || ::memcmp(src + 1, dst + 3, 64))
             return false;
-         CppCore::Memory::singlecopy512<1, 64>(dst, src);
-         if (0 != ::memcmp(src, dst, 64))
+         CppCore::Memory::singlecopy512<1, 64>(dst + 3, src);
+         if (dst[2] || dst[67] || ::memcmp(src, dst + 3, 64))
             return false;
-         CppCore::Memory::singlecopy512<64, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 64))
+         CppCore::Memory::singlecopy512<64, 1>(dst, src + 1);
+         if (0 != ::memcmp(src + 1, dst, 64))
             return false;
          CppCore::Memory::singlecopy512<64, 64>(dst, src);
          if (0 != ::memcmp(src, dst, 64))
@@ -569,19 +569,19 @@ namespace CppCore { namespace Test
       }
       INLINE static bool singlecopy1024()
       {
-         CPPCORE_ALIGN64 char src[128];
-         CPPCORE_ALIGN64 char dst[128];
+         CPPCORE_ALIGN64 char src[129];
+         CPPCORE_ALIGN64 char dst[132] = {};
          Random::Default32 rnd;
-         for (size_t i = 0; i < 128; i++)
+         for (size_t i = 0; i < sizeof(src); i++)
             src[i] = (char)rnd.next();
-         CppCore::Memory::singlecopy1024<1, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 128))
+         CppCore::Memory::singlecopy1024<1, 1>(dst + 3, src + 1);
+         if (dst[2] || dst[131] || ::memcmp(src + 1, dst + 3, 128))
             return false;
-         CppCore::Memory::singlecopy1024<1, 64>(dst, src);
-         if (0 != ::memcmp(src, dst, 128))
+         CppCore::Memory::singlecopy1024<1, 64>(dst + 3, src);
+         if (dst[2] || dst[131] || ::memcmp(src, dst + 3, 128))
             return false;
-         CppCore::Memory::singlecopy1024<64, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 128))
+         CppCore::Memory::singlecopy1024<64, 1>(dst, src + 1);
+         if (0 != ::memcmp(src + 1, dst, 128))
             return false;
          CppCore::Memory::singlecopy1024<64, 64>(dst, src);
          if (0 != ::memcmp(src, dst, 128))
@@ -590,22 +590,43 @@ namespace CppCore { namespace Test
       }
       INLINE static bool singlecopy2048()
       {
-         CPPCORE_ALIGN64 char src[256];
-         CPPCORE_ALIGN64 char dst[256];
+         CPPCORE_ALIGN64 char src[257];
+         CPPCORE_ALIGN64 char dst[260] = {};
          Random::Default32 rnd;
-         for (size_t i = 0; i < 256; i++)
+         for (size_t i = 0; i < sizeof(src); i++)
             src[i] = (char)rnd.next();
-         CppCore::Memory::singlecopy2048<1, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 256))
+         CppCore::Memory::singlecopy2048<1, 1>(dst + 3, src + 1);
+         if (dst[2] || dst[259] || ::memcmp(src + 1, dst + 3, 256))
             return false;
-         CppCore::Memory::singlecopy2048<1, 64>(dst, src);
-         if (0 != ::memcmp(src, dst, 256))
+         CppCore::Memory::singlecopy2048<1, 64>(dst + 3, src);
+         if (dst[2] || dst[259] || ::memcmp(src, dst + 3, 256))
             return false;
-         CppCore::Memory::singlecopy2048<64, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 256))
+         CppCore::Memory::singlecopy2048<64, 1>(dst, src + 1);
+         if (0 != ::memcmp(src + 1, dst, 256))
             return false;
          CppCore::Memory::singlecopy2048<64, 64>(dst, src);
          if (0 != ::memcmp(src, dst, 256))
+            return false;
+         return true;
+      }
+      INLINE static bool singlecopy4096()
+      {
+         CPPCORE_ALIGN64 char src[513];
+         CPPCORE_ALIGN64 char dst[516] = {};
+         Random::Default32 rnd;
+         for (size_t i = 0; i < sizeof(src); i++)
+            src[i] = (char)rnd.next();
+         CppCore::Memory::singlecopy4096<1, 1>(dst + 3, src + 1);
+         if (dst[2] || dst[515] || ::memcmp(src + 1, dst + 3, 512))
+            return false;
+         CppCore::Memory::singlecopy4096<1, 64>(dst + 3, src);
+         if (dst[2] || dst[515] || ::memcmp(src, dst + 3, 512))
+            return false;
+         CppCore::Memory::singlecopy4096<64, 1>(dst, src + 1);
+         if (0 != ::memcmp(src + 1, dst, 512))
+            return false;
+         CppCore::Memory::singlecopy4096<64, 64>(dst, src);
+         if (0 != ::memcmp(src, dst, 512))
             return false;
          return true;
       }
@@ -2479,6 +2500,7 @@ namespace CppCore { namespace Test { namespace VS {
       TEST_METHOD(SINGLECOPY512)        { Assert::AreEqual(true, CppCore::Test::Memory::singlecopy512()); }
       TEST_METHOD(SINGLECOPY1024)       { Assert::AreEqual(true, CppCore::Test::Memory::singlecopy1024()); }
       TEST_METHOD(SINGLECOPY2048)       { Assert::AreEqual(true, CppCore::Test::Memory::singlecopy2048()); }
+      TEST_METHOD(SINGLECOPY4096)       { Assert::AreEqual(true, CppCore::Test::Memory::singlecopy4096()); }
       TEST_METHOD(COPY32)               { Assert::AreEqual(true, CppCore::Test::Memory::copy32()); }
       TEST_METHOD(COPY64)               { Assert::AreEqual(true, CppCore::Test::Memory::copy64()); }
       TEST_METHOD(COPY128)              { Assert::AreEqual(true, CppCore::Test::Memory::copy128()); }
