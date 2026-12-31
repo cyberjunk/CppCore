@@ -135,12 +135,15 @@ namespace CppCore
             const size_t LEN = mLength;
             if (idx <= LEN && LEN < SIZE)
             {
-               // swap the first unused slot to idx slot
+               // temporary copy
+               const T tmp = item;
+
+               // shift elements to free slot at idx
                for (size_t k = LEN; k > idx; k--)
-                  swap(k, k - 1);
+                  (*this)[k] = (*this)[k - 1];
 
                // save new item at idx
-               (*this)[idx] = item;
+               (*this)[idx] = tmp;
 
                // save incremented size
                mLength = LEN + 1;
