@@ -1136,6 +1136,48 @@ namespace CppCore
    }
 
    /// <summary>
+   /// Subtracts n32 least-significant-first 32-bit words with borrow in/out. r may equal a or b.
+   /// </summary>
+   INLINE static void subborrow32x(const uint32_t* a, const uint32_t* b, uint32_t* r, size_t n32, uint8_t& c)
+   {
+   #if defined(CPPCORE_CPU_X86ORX64)
+      uint8_t t = c;
+      for (size_t i = 0; i < n32; i++)
+         t = _subborrow_u32(t, a[i], b[i], &r[i]);
+      c = t;
+   #elif defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_subc)
+      unsigned int t = c;
+      for (size_t i = 0; i < n32; i++)
+         r[i] = __builtin_subc(a[i], b[i], t, &t);
+      c = (uint8_t)t;
+   #else
+      for (size_t i = 0; i < n32; i++)
+         CppCore::subborrow32(a[i], b[i], r[i], c);
+   #endif
+   }
+
+   /// <summary>
+   /// Subtracts n64 least-significant-first 64-bit words with borrow in/out. r may equal a or b.
+   /// </summary>
+   INLINE static void subborrow64x(const uint64_t* a, const uint64_t* b, uint64_t* r, size_t n64, uint8_t& c)
+   {
+   #if defined(CPPCORE_CPU_X64)
+      uint8_t t = c;
+      for (size_t i = 0; i < n64; i++)
+         t = _subborrow_u64(t, a[i], b[i], (unsigned long long*)&r[i]);
+      c = t;
+   #elif defined(CPPCORE_COMPILER_CLANG) && __has_builtin(__builtin_subcll)
+      unsigned long long t = c;
+      for (size_t i = 0; i < n64; i++)
+         r[i] = __builtin_subcll(a[i], b[i], t, &t);
+      c = (uint8_t)t;
+   #else
+      for (size_t i = 0; i < n64; i++)
+         CppCore::subborrow64(a[i], b[i], r[i], c);
+   #endif
+   }
+
+   /// <summary>
    /// Subtraction with carry bit for 128-bit integer.
    /// Using 4x subborrow32.
    /// </summary>
@@ -1187,8 +1229,7 @@ namespace CppCore
          uint64_t* px = (uint64_t*)&x;
          uint64_t* py = (uint64_t*)&y;
          uint64_t* pz = (uint64_t*)&z;
-         for (size_t i = 0; i < NMIN; i++)
-            CppCore::subborrow64(px[i], py[i], pz[i], c);
+         CppCore::subborrow64x(px, py, pz, NMIN, c);
          if constexpr (sizeof(UINT1) > sizeof(UINT2))
             for (size_t i = NMIN; i < NUINT1; i++)
                CppCore::subborrow64(px[i], 0ULL, pz[i], c);
@@ -1209,8 +1250,7 @@ namespace CppCore
          uint32_t* px = (uint32_t*)&x;
          uint32_t* py = (uint32_t*)&y;
          uint32_t* pz = (uint32_t*)&z;
-         for (size_t i = 0; i < NMIN; i++)
-            CppCore::subborrow32(px[i], py[i], pz[i], c);
+         CppCore::subborrow32x(px, py, pz, NMIN, c);
          if constexpr (sizeof(UINT1) > sizeof(UINT2))
             for (size_t i = NMIN; i < NUINT1; i++)
                CppCore::subborrow32(px[i], 0U, pz[i], c);
