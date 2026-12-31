@@ -1322,6 +1322,10 @@ namespace CppCore
          else if constexpr (DSTALIGN16)               _mm_store_si128 (pdst, _mm_loadu_si128(psrc));
          else if constexpr (SRCALIGN16)               _mm_storeu_si128(pdst, _mm_load_si128 (psrc));
          else                                         _mm_storeu_si128(pdst, _mm_loadu_si128(psrc));
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         vst1q_u8((uint8_t*)dst, vld1q_u8((const uint8_t*)src));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         wasm_v128_store(dst, wasm_v128_load(src));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;

@@ -507,19 +507,18 @@ namespace CppCore { namespace Test
       }
       INLINE static bool singlecopy128()
       {
-         CPPCORE_ALIGN16 char src[16];
-         CPPCORE_ALIGN16 char dst[16];
-         Random::Default32 rnd;
-         for (size_t i = 0; i < 16; i++)
-            src[i] = (char)rnd.next();
-         CppCore::Memory::singlecopy128<1, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 16))
+         CPPCORE_ALIGN16 char src[17];
+         CPPCORE_ALIGN16 char dst[20] = {};
+         for (size_t i = 0; i < sizeof(src); i++)
+            src[i] = (char)(i + 1);
+         CppCore::Memory::singlecopy128<1, 1>(dst + 3, src + 1);
+         if (dst[2] || dst[19] || ::memcmp(src + 1, dst + 3, 16))
             return false;
-         CppCore::Memory::singlecopy128<1, 16>(dst, src);
-         if (0 != ::memcmp(src, dst, 16))
+         CppCore::Memory::singlecopy128<1, 16>(dst + 3, src);
+         if (dst[2] || dst[19] || ::memcmp(src, dst + 3, 16))
             return false;
-         CppCore::Memory::singlecopy128<16, 1>(dst, src);
-         if (0 != ::memcmp(src, dst, 16))
+         CppCore::Memory::singlecopy128<16, 1>(dst, src + 1);
+         if (0 != ::memcmp(src + 1, dst, 16))
             return false;
          CppCore::Memory::singlecopy128<16, 16>(dst, src);
          if (0 != ::memcmp(src, dst, 16))
