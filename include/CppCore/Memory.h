@@ -170,6 +170,28 @@ namespace CppCore
          if (ALIGNED) for (size_t i = 0; i < n128; i++) _mm_store_si128 (&mem[i], v);
          else         for (size_t i = 0; i < n128; i++) _mm_storeu_si128(&mem[i], v);
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Set memory that's multiple of 128-bit from 128-bit integer.
+      /// Requires NEON.
+      /// </summary>
+      template<bool ALIGNED=false>
+      INLINE static void set128(uint32x4_t* mem, const size_t n128, const uint32x4_t v)
+      {
+         for (size_t i = 0; i < n128; i++)
+            vst1q_u8((uint8_t*)&mem[i], vreinterpretq_u8_u32(v));
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Set memory that's multiple of 128-bit from 128-bit integer.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED=false>
+      INLINE static void set128(v128_t* mem, const size_t n128, const v128_t v)
+      {
+         for (size_t i = 0; i < n128; i++)
+            wasm_v128_store(&mem[i], v);
+      }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -436,6 +458,26 @@ namespace CppCore
       {
          Memory::set128<ALIGNED>(mem, n128, _mm_setzero_si128());
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Shortcut for calling set128() with zero value.
+      /// Requires NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void clear128(uint32x4_t* mem, const size_t n128)
+      {
+         Memory::set128<ALIGNED>(mem, n128, vdupq_n_u32(0));
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Shortcut for calling set128() with zero value.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void clear128(v128_t* mem, const size_t n128)
+      {
+         Memory::set128<ALIGNED>(mem, n128, wasm_i32x4_splat(0));
+      }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -478,6 +520,10 @@ namespace CppCore
       #endif
       #if defined(CPPCORE_CPUFEAT_SSE2)
          const __m128i z128 = _mm_setzero_si128();
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         const uint8x16_t z128 = vdupq_n_u8(0);
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         const v128_t z128 = wasm_i32x4_splat(0);
       #endif
          while (mem + 64U <= end)
          {
@@ -491,6 +537,16 @@ namespace CppCore
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+            wasm_v128_store(mem, z128); mem += 16U;
+            wasm_v128_store(mem, z128); mem += 16U;
+            wasm_v128_store(mem, z128); mem += 16U;
+            wasm_v128_store(mem, z128); mem += 16U;
          #elif defined(CPPCORE_CPU_64BIT)
             *((uint64_t*)mem) = 0ULL; mem += 8U;
             *((uint64_t*)mem) = 0ULL; mem += 8U;
@@ -526,6 +582,12 @@ namespace CppCore
          #elif defined(CPPCORE_CPUFEAT_SSE2)
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+            wasm_v128_store(mem, z128); mem += 16U;
+            wasm_v128_store(mem, z128); mem += 16U;
          #elif defined(CPPCORE_CPU_64BIT)
             *((uint64_t*)mem) = 0ULL; mem += 8U;
             *((uint64_t*)mem) = 0ULL; mem += 8U;
@@ -546,6 +608,10 @@ namespace CppCore
          {
          #if defined(CPPCORE_CPUFEAT_SSE2)
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+            wasm_v128_store(mem, z128); mem += 16U;
          #elif defined(CPPCORE_CPU_64BIT)
             *((uint64_t*)mem) = 0ULL; mem += 8U;
             *((uint64_t*)mem) = 0ULL; mem += 8U;

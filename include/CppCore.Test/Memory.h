@@ -1340,18 +1340,41 @@ namespace CppCore { namespace Test
       #endif
          return true;
       }
+      INLINE static bool clear128()
+      {
+      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         #if defined(CPPCORE_CPUFEAT_SSE2)
+         using V = __m128i;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         using V = uint32x4_t;
+         #else
+         using V = v128_t;
+         #endif
+         CPPCORE_ALIGN16 uint8_t mem[64] = {};
+         const uint8_t zero[64] = {};
+         CppCore::Memory::set128<true>((V*)mem, 4, CppCore::bytedup128(0xFF));
+         CppCore::Memory::clear128<false>((V*)(mem + 3), 0);
+         for (size_t i = 0; i < sizeof(mem); i++)
+            if (mem[i] != 0xFF) return false;
+         CppCore::Memory::clear128<false>((V*)(mem + 3), 3);
+         if (mem[2] != 0xFF || mem[51] != 0xFF || ::memcmp(mem + 3, zero, 48))
+            return false;
+         CppCore::Memory::clear128<true>((V*)mem, 4);
+         if (::memcmp(mem, zero, sizeof(mem)))
+            return false;
+      #endif
+         return true;
+      }
       INLINE static bool clear()
       {
          const size_t LEN = 128;
-         char mem[LEN];
-         char zero[LEN];
-         ::memset(zero, 0, LEN);
-         for (size_t j = 0; j < LEN; j++)
+         CPPCORE_ALIGN16 uint8_t mem[LEN + 2];
+         const uint8_t zero[LEN] = {};
+         for (size_t j = 0; j <= LEN; j++)
          {
-            for (size_t i = 0; i < LEN; i++)
-               mem[i] = (char)::rand();
-            CppCore::Memory::clear(mem, j);
-            if (0 != ::memcmp(mem, zero, j))
+            ::memset(mem, 0xFF, sizeof(mem));
+            CppCore::Memory::clear(mem + 1, j);
+            if (mem[0] != 0xFF || mem[j + 1] != 0xFF || ::memcmp(mem + 1, zero, j))
                return false;
          }
          return true;
@@ -2548,6 +2571,7 @@ namespace CppCore { namespace Test { namespace VS {
       TEST_METHOD(REVERSE64)            { Assert::AreEqual(true, CppCore::Test::Memory::reverse64()); }
       TEST_METHOD(REVERSE128)           { Assert::AreEqual(true, CppCore::Test::Memory::reverse128()); }
       TEST_METHOD(REVERSE)              { Assert::AreEqual(true, CppCore::Test::Memory::reverse()); }
+      TEST_METHOD(CLEAR128)             { Assert::AreEqual(true, CppCore::Test::Memory::clear128()); }
       TEST_METHOD(CLEAR)                { Assert::AreEqual(true, CppCore::Test::Memory::clear()); }
       TEST_METHOD(ZBYTEIDXF32)          { Assert::AreEqual(true, CppCore::Test::Memory::zbyteidxf32()); }
       TEST_METHOD(ZBYTEIDXF64)          { Assert::AreEqual(true, CppCore::Test::Memory::zbyteidxf64()); }

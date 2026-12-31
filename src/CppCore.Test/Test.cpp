@@ -482,6 +482,7 @@ int main()
    TEST(CppCore::Test::Memory::reverse64,              "reverse64:              ", std::endl);
    TEST(CppCore::Test::Memory::reverse128,             "reverse128:             ", std::endl);
    TEST(CppCore::Test::Memory::reverse,                "reverse:                ", std::endl);
+   TEST(CppCore::Test::Memory::clear128,               "clear128:               ", std::endl);
    TEST(CppCore::Test::Memory::clear,                  "clear:                  ", std::endl);
    TEST(CppCore::Test::Memory::zbyteidxf32,            "zbyteidxf32:            ", std::endl);
    TEST(CppCore::Test::Memory::zbyteidxf64,            "zbyteidxf64:            ", std::endl);
