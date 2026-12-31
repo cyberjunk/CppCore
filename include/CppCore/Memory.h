@@ -1226,7 +1226,35 @@ namespace CppCore
       #endif
          return true;
       }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Returns true if m has n128 zero 128-Bit chunks.
+      /// Requires ARM64 NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static bool testzero128(const uint32x4_t* m, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            if (!CppCore::testzero128(vreinterpretq_u32_u8(vld1q_u8((const uint8_t*)&m[i]))))
+               return false;
+         return true;
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Returns true if m has n128 zero 128-Bit chunks.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static bool testzero128(const v128_t* m, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            if (!CppCore::testzero128(wasm_v128_load(&m[i])))
+               return false;
+         return true;
+      }
+#endif
 
+#if defined(CPPCORE_CPUFEAT_SSE2)
       /// <summary>
       /// Returns true if m has n128 zero 128-Bit chunks.
       /// Requires SSE2. Uses SSE41 if enabled. 

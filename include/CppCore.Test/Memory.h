@@ -427,17 +427,29 @@ namespace CppCore { namespace Test
       
       INLINE static bool testzero128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSE2)
-         CPPCORE_ALIGN16 uint64_t m1[] = { 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL };
-         CPPCORE_ALIGN16 uint64_t m2[] = { 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000000ULL, 0x0000000000000001ULL };
-         CPPCORE_ALIGN16 uint64_t m3[] = { 0xFE83AB71FE83AB71ULL, 0xFE83AB71FE83AB71ULL, 0xFE83AB71FE83AB71ULL, 0xFE83AB71FE83AB71ULL };
-
-         if (!CppCore::Memory::testzero128<false>((__m128i*)&m1, 2)) return false;
-         if (!CppCore::Memory::testzero128<true> ((__m128i*)&m1, 2)) return false;
-         if ( CppCore::Memory::testzero128<false>((__m128i*)&m2, 2)) return false;
-         if ( CppCore::Memory::testzero128<true> ((__m128i*)&m2, 2)) return false;
-         if ( CppCore::Memory::testzero128<false>((__m128i*)&m3, 2)) return false;
-         if ( CppCore::Memory::testzero128<true> ((__m128i*)&m3, 2)) return false;
+      #if defined(CPPCORE_CPUFEAT_SSE2) || (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         #if defined(CPPCORE_CPUFEAT_SSE2)
+         using V = __m128i;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         using V = uint32x4_t;
+         #else
+         using V = v128_t;
+         #endif
+         CPPCORE_ALIGN16 uint8_t m[33] = {};
+         if (!CppCore::Memory::testzero128<true>((V*)m, 2)) return false;
+         if (!CppCore::Memory::testzero128<false>((V*)(m + 1), 2)) return false;
+         for (size_t i = 0; i < sizeof(m); i++)
+         {
+            m[i] = 1;
+            if (CppCore::Memory::testzero128<true>((V*)m, 2) != (i == 32)) return false;
+            if (CppCore::Memory::testzero128<false>((V*)(m + 1), 2) != (i == 0)) return false;
+            m[i] = 0;
+         }
+         ::memset(m, 0xFF, sizeof(m));
+         if (!CppCore::Memory::testzero128<true>((V*)m, 0)) return false;
+         if (!CppCore::Memory::testzero128<false>((V*)(m + 1), 0)) return false;
+         if (CppCore::Memory::testzero128<true>((V*)m, 2)) return false;
+         if (CppCore::Memory::testzero128<false>((V*)(m + 1), 2)) return false;
       #endif
          return true;
       }
