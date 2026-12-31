@@ -3,6 +3,7 @@
 #include <CppCore/Root.h>
 #include <CppCore/Memory.h>
 #include <CppCore/Iterator.h>
+#include <CppCore/LockGuard.h>
 #include <CppCore/Containers/Util/QuickSort.h>
 #include <CppCore/Containers/Util/BinarySearch.h>
 
@@ -601,97 +602,73 @@ namespace CppCore
          INLINE ~MT() { CPPCORE_MUTEX_DELETE(mLock); }
          INLINE bool pushBack(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::pushBack(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::pushBack(item);
          }
          template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t pushBack(const T* items, size_t n)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::template pushBack<FLATCOPY>(items, n);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template pushBack<FLATCOPY>(items, n);
          }
          INLINE bool pushFront(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::pushFront(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::pushFront(item);
          }
          INLINE bool popBack(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::popBack(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::popBack(item);
          }
          template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t popBack(T* items, size_t n)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::template popBack<FLATCOPY>(items, n);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template popBack<FLATCOPY>(items, n);
          }
          INLINE bool popFront(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::popFront(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::popFront(item);
          }
          INLINE void clear()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ARR::clear();
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
          INLINE size_t length() const
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::length();
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::length();
          }
          INLINE size_t size() const
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::size();
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::size();
          }
          INLINE void resize(const size_t newSize)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ARR::resize(newSize);
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE bool removeOneSorted(const KEY& key, T& item, size_t& idx)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::template removeOneSorted<KEY, COMPARER>(key, item, idx);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template removeOneSorted<KEY, COMPARER>(key, item, idx);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE bool removeOneUnsorted(const KEY& key, T& item, size_t& idx)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::template removeOneUnsorted<KEY, COMPARER>(key, item, idx);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template removeOneUnsorted<KEY, COMPARER>(key, item, idx);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE size_t removeAll(const KEY& key)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::template removeAll<KEY, COMPARER>(key);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template removeAll<KEY, COMPARER>(key);
          }
          // TODO: Several more missing here
       };
