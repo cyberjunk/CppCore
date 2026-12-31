@@ -436,6 +436,9 @@ namespace CppCore
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE size_t removeAll(const KEY& key)
          {
+            // need a copy because removeAt may shift the element referenced by key.
+            const KEY tmp = key;
+
             // remove counter
             size_t removed = 0;
 
@@ -446,7 +449,7 @@ namespace CppCore
             for (size_t i = beg; i != end; i--)
             {
                // no match
-               if (COMPARER::nequal((*this)[i], key))
+               if (COMPARER::nequal((*this)[i], tmp))
                   continue;
 
                // found
