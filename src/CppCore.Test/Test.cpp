@@ -691,6 +691,8 @@ int main()
    TEST(CppCore::Test::Containers::Array::modelname<true>,      "modelname_b:     ", std::endl);
    TEST(CppCore::Test::Containers::Array::integerbulk,          "integerbulk:     ", std::endl);
    TEST(CppCore::Test::Containers::Array::integerresize,        "integerresize:   ", std::endl);
+   TEST(CppCore::Test::Containers::Array::insertalias,          "insertalias:     ", std::endl);
+   TEST(CppCore::Test::Containers::Array::removeallalias,       "removeallalias:  ", std::endl);
    TEST(CppCore::Test::Containers::Array::iterator,             "iterator:        ", std::endl);
 #ifndef CPPCORE_NO_THREADING
    TEST(CppCore::Test::Containers::Array::multithreaded<false>, "multithreaded:   ", std::endl);

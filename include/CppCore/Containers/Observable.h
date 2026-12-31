@@ -81,7 +81,7 @@ namespace CppCore
          /// </summary>
          INLINE bool registerListener(Listener<T>* listener)
          {
-            return mListeners.pushBack(listener);
+            return listener && mListeners.pushBack(listener);
          }
 
          /// <summary>
@@ -321,7 +321,7 @@ namespace CppCore
             INLINE void clear()
             {
                T* item;
-               while (Base::popBack<NOTIFY>(item))
+               while (Base::template popBack<NOTIFY>(item))
                   Base::pushFree(item);
             }
          };

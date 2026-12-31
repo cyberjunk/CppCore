@@ -55,75 +55,79 @@ namespace CppCore
             /// <summary>
             /// Dynamic Sized Model Pointer Array for Single Threaded Access
             /// </summary>
-            template<typename T = Model*, bool CONSTRUCT = !::std::is_trivially_constructible<T>::value>
-            class ST : public CppCore::Array::Dyn::ST<T, CONSTRUCT>
+            template<typename T = Model*,
+               bool CONSTRUCT = !::std::is_trivially_constructible_v<T>,
+               bool FLATCOPY  =  ::std::is_trivially_copyable_v<T>,
+               bool DESTRUCT  = !::std::is_trivially_destructible_v<T>>
+            class ST : public CppCore::Array::Dyn::ST<T, CONSTRUCT, FLATCOPY, DESTRUCT>
             {
+               using Base = CppCore::Array::Dyn::ST<T, CONSTRUCT, FLATCOPY, DESTRUCT>;
             public:
-               INLINE ST(size_t initialSize) : ::CppCore::Array::Dyn::ST<T, CONSTRUCT>(initialSize) { }
+               INLINE ST(size_t initialSize) : Base(initialSize) { }
                ////////////////////////////////////////////////////////////////////////////////////
                template<size_t MEMSIZE>
                INLINE bool sortById(size_t stack[MEMSIZE])
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template sort<ComparerId::OP2OP, MEMSIZE>(stack);
+                  return Base::template sort<ComparerId::OP2OP, MEMSIZE>(stack);
                }
                template<size_t MEMSIZE>
                INLINE bool sortByName(size_t* stack)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template sort<ComparerName::OP2OP, MEMSIZE>(stack);
+                  return Base::template sort<ComparerName::OP2OP, MEMSIZE>(stack);
                }
                ////////////////////////////////////////////////////////////////////////////////////
                INLINE bool findIdxUnsortedById(const uint32_t id, size_t& idx)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template findIdxUnsorted<
+                  return Base::template findIdxUnsorted<
                      uint32_t, ComparerId::OP2K>(id, idx);
                }
                INLINE bool findIdxSortedById(const uint32_t id, size_t& idx)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template findIdxSorted<
+                  return Base::template findIdxSorted<
                      uint32_t, ComparerId::OP2K>(id, idx);
                }
                ////////////////////////////////////////////////////////////////////////////////////
                INLINE bool findIdxUnsortedByName(const string& name, size_t& idx)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template findIdxUnsorted<
+                  return Base::template findIdxUnsorted<
                      string, ComparerName::OP2K>(name, idx);
                }
                INLINE bool findIdxSortedByName(const string& name, size_t& idx)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template findIdxSorted<
+                  return Base::template findIdxSorted<
                      string, ComparerName::OP2K>(name, idx);
                }
                ////////////////////////////////////////////////////////////////////////////////////
                INLINE bool removeOneUnsortedById(const uint32_t id, T& item, size_t& idx)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template removeOneUnsorted<
+                  return Base::template removeOneUnsorted<
                      uint32_t, ComparerId::OP2K>(id, item, idx);
                }
                INLINE bool removeOneSortedById(const uint32_t id, T& item, size_t& idx)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template removeOneSorted<
+                  return Base::template removeOneSorted<
                      uint32_t, ComparerId::OP2K>(id, item, idx);
                }
                ////////////////////////////////////////////////////////////////////////////////////
                INLINE bool removeOneUnsortedByName(const string& name, T& item, size_t& idx)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template removeOneUnsorted<
+                  return Base::template removeOneUnsorted<
                      string, ComparerName::OP2K>(name, item, idx);
                }
                INLINE bool removeOneSortedByName(const string& name, T& item, size_t& idx)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template removeOneSorted<
+                  return Base::template removeOneSorted<
                      string, ComparerName::OP2K>(name, item, idx);
                }
                ////////////////////////////////////////////////////////////////////////////////////
                INLINE size_t removeAllById(uint32_t id)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template removeAll<
+                  return Base::template removeAll<
                      uint32_t, ComparerId::OP2K>(id);
                }
                INLINE size_t removeAllByName(const string& name)
                {
-                  return ::CppCore::Array::Dyn::ST<T, CONSTRUCT>::template removeAll<
+                  return Base::template removeAll<
                      string, ComparerName::OP2K>(name);
                }
                ////////////////////////////////////////////////////////////////////////////////////
@@ -133,11 +137,15 @@ namespace CppCore
             /// <summary>
             /// Dynamic Sized Model Pointer Array for Multi Threaded Access
             /// </summary>
-            template<typename T = Model*, bool CONSTRUCT = !::std::is_trivially_constructible<T>::value>
-            class MT : public CppCore::Array::Dyn::MT<T, CONSTRUCT>
+            template<typename T = Model*,
+               bool CONSTRUCT = !::std::is_trivially_constructible_v<T>,
+               bool FLATCOPY  =  ::std::is_trivially_copyable_v<T>,
+               bool DESTRUCT  = !::std::is_trivially_destructible_v<T>>
+            class MT : public CppCore::Array::Dyn::MT<T, CONSTRUCT, FLATCOPY, DESTRUCT>
             {
+               using Base = CppCore::Array::Dyn::MT<T, CONSTRUCT, FLATCOPY, DESTRUCT>;
             public:
-               INLINE MT(const size_t size = 0) : ::CppCore::Array::Dyn::MT<T, CONSTRUCT>(size) { }
+               INLINE MT(const size_t size = 0) : Base(size) { }
             };
          #endif
          };
