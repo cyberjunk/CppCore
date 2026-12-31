@@ -682,16 +682,23 @@ namespace CppCore { namespace Test
       }
       INLINE static bool copy128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSE2)
-         const size_t n128 = 16;
-         CPPCORE_ALIGN16 uint64_t src[n128*2];
-         CPPCORE_ALIGN16 uint64_t dst[n128*2];
-         Random::Std::Int64 rnd;
-         for (size_t i = 0; i < n128*2; i++)
-            src[i] = rnd.next();
-         for (size_t i = 0; i < n128; i++)
-            CppCore::Memory::copy128<false>((__m128i*)dst, (__m128i*)src, n128);
-         if (0 != ::memcmp(src, dst, n128*16U))
+      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         #if defined(CPPCORE_CPUFEAT_SSE2)
+         using V = __m128i;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         using V = uint32x4_t;
+         #else
+         using V = v128_t;
+         #endif
+         CPPCORE_ALIGN16 uint8_t src[64];
+         CPPCORE_ALIGN16 uint8_t dst[64] = {};
+         for (size_t i = 0; i < sizeof(src); i++)
+            src[i] = (uint8_t)(i + 1);
+         CppCore::Memory::copy128<false>((V*)(dst + 3), (const V*)(src + 1), 3);
+         if (dst[2] || dst[51] || ::memcmp(dst + 3, src + 1, 48))
+            return false;
+         CppCore::Memory::copy128<true>((V*)dst, (const V*)src, 4);
+         if (::memcmp(dst, src, sizeof(src)))
             return false;
       #endif
          return true;
@@ -746,6 +753,13 @@ namespace CppCore { namespace Test
          CppCore::Memory::copy(dst, src, num);
          if (0 != ::memcmp(src, dst, num))
             return false;
+         for (size_t len = 0; len <= 271; len++)
+         {
+            ::memset(dst, 0, sizeof(dst));
+            CppCore::Memory::copy(dst + 3, src + 1, len);
+            if (dst[2] || dst[3 + len] || ::memcmp(dst + 3, src + 1, len))
+               return false;
+         }
          return true;
       }
       INLINE static bool copybackwards()

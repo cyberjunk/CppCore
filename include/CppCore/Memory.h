@@ -1922,6 +1922,28 @@ namespace CppCore
             if (ALIGNED) _mm_store_si128 (&dst[i], _mm_load_si128 (&src[i]));
             else         _mm_storeu_si128(&dst[i], _mm_loadu_si128(&src[i]));
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Copies memory that's multiple of 128-bit using 128-bit chunks.
+      /// Requires NEON.
+      /// </summary>
+      template<bool ALIGNED=false>
+      INLINE static void copy128(uint32x4_t* dst, const uint32x4_t* src, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            vst1q_u8((uint8_t*)&dst[i], vld1q_u8((const uint8_t*)&src[i]));
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Copies memory that's multiple of 128-bit using 128-bit chunks.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED=false>
+      INLINE static void copy128(v128_t* dst, const v128_t* src, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            wasm_v128_store(&dst[i], wasm_v128_load(&src[i]));
+      }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -1983,6 +2005,20 @@ namespace CppCore
             *((uint64_t*)memd) = *((uint64_t*)mems); memd += 8U; mems += 8U;, 
             *((uint32_t*)memd) = *((uint32_t*)mems); memd += 4U; mems += 4U;, 
             *((uint16_t*)memd) = *((uint16_t*)mems); memd += 2U; mems += 2U;, 
+            *((uint8_t*) memd) = *((uint8_t*) mems); memd += 1U; mems += 1U;);
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         CPPCORE_MEMORY_PROCESS_128X4(len,
+            vst1q_u8((uint8_t*)memd, vld1q_u8((const uint8_t*)mems)); memd += 16U; mems += 16U;,
+            *((uint64_t*)memd) = *((uint64_t*)mems); memd += 8U; mems += 8U;,
+            *((uint32_t*)memd) = *((uint32_t*)mems); memd += 4U; mems += 4U;,
+            *((uint16_t*)memd) = *((uint16_t*)mems); memd += 2U; mems += 2U;,
+            *((uint8_t*) memd) = *((uint8_t*) mems); memd += 1U; mems += 1U;);
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         CPPCORE_MEMORY_PROCESS_128X4(len,
+            wasm_v128_store(memd, wasm_v128_load(mems)); memd += 16U; mems += 16U;,
+            *((uint64_t*)memd) = *((uint64_t*)mems); memd += 8U; mems += 8U;,
+            *((uint32_t*)memd) = *((uint32_t*)mems); memd += 4U; mems += 4U;,
+            *((uint16_t*)memd) = *((uint16_t*)mems); memd += 2U; mems += 2U;,
             *((uint8_t*) memd) = *((uint8_t*) mems); memd += 1U; mems += 1U;);
       #elif defined(CPPCORE_CPU_64BIT)
          CPPCORE_MEMORY_PROCESS_64X8(len, 
