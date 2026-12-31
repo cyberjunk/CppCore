@@ -2667,6 +2667,30 @@ namespace CppCore
             for (size_t i = 0; i < n128; i++)
                _mm_storeu_si128(&dst[i], _mm_shuffle_epi8(_mm_loadu_si128(&src[LST-i]), MASK));
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Copies (in reverse byte order) memory that's multiple of 128-bit using 128-bit chunks.
+      /// Requires NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void copyreverse128(uint32x4_t* dst, const uint32x4_t* src, const size_t n128)
+      {
+         const size_t LST = n128-1U;
+         for (size_t i = 0; i < n128; i++)
+            vst1q_u8((uint8_t*)&dst[i], vreinterpretq_u8_u32(CppCore::loadr128<ALIGNED>(&src[LST-i])));
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Copies (in reverse byte order) memory that's multiple of 128-bit using 128-bit chunks.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void copyreverse128(v128_t* dst, const v128_t* src, const size_t n128)
+      {
+         const size_t LST = n128-1U;
+         for (size_t i = 0; i < n128; i++)
+            wasm_v128_store(&dst[i], CppCore::loadr128<ALIGNED>(&src[LST-i]));
+      }
 #endif
 
       /// <summary>
@@ -2686,9 +2710,27 @@ namespace CppCore
             _mm_storeu_si128((__m128i*)dst, _mm_shuffle_epi8(_mm_loadu_si128((__m128i*)src), MASK));
             dst += 16U;
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         while (dst + 16U <= end)
+         {
+            src -= 16U;
+            vst1q_u8((uint8_t*)dst, vreinterpretq_u8_u32(CppCore::loadr128((uint32x4_t*)src)));
+            dst += 16U;
+         }
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         while (dst + 16U <= end)
+         {
+            src -= 16U;
+            wasm_v128_store(dst, CppCore::loadr128((v128_t*)src));
+            dst += 16U;
+         }
       #endif
       #if defined(CPPCORE_CPU_64BIT)
       #if defined(CPPCORE_CPUFEAT_SSSE3)
+         if (dst + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         if (dst + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          if (dst + 8U <= end)
       #else
          while (dst + 8U <= end)

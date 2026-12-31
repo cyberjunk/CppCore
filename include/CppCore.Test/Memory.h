@@ -975,15 +975,31 @@ namespace CppCore { namespace Test
       }
       INLINE static bool copyreverse128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSSE3)
-         uint8_t r[]  = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-         uint8_t a[]  = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };
-         uint8_t ar[] = { 0x1F, 0x1E, 0x1D, 0x1C, 0x1B, 0x1A, 0x19, 0x18, 0x17, 0x16, 0x15, 0x14, 0x13, 0x12, 0x11, 0x10, 0x0F, 0x0E, 0x0D, 0x0C, 0x0B, 0x0A, 0x09, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00 };
-         CppCore::Memory::copyreverse128<false>((__m128i*)r, (__m128i*)a, 2);
-         return CppCore::Memory::equal128<false>((__m128i*)r, (__m128i*)ar, 2);
-      #else
-         return true;
+      #if defined(CPPCORE_CPUFEAT_SSSE3) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         #if defined(CPPCORE_CPUFEAT_SSSE3)
+         using V = __m128i;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         using V = uint32x4_t;
+         #else
+         using V = v128_t;
+         #endif
+         CPPCORE_ALIGN16 uint8_t src[64];
+         CPPCORE_ALIGN16 uint8_t dst[64];
+         for (size_t i = 0; i < sizeof(src); i++) src[i] = (uint8_t)(i + 1);
+         for (size_t n = 0; n <= 3; n++)
+         {
+            const size_t len = n * 16U;
+            ::memset(dst, 0, sizeof(dst));
+            CppCore::Memory::copyreverse128<true>((V*)dst, (V*)src, n);
+            if (dst[len]) return false;
+            for (size_t i = 0; i < len; i++) if (dst[i] != src[len-1-i]) return false;
+            ::memset(dst, 0, sizeof(dst));
+            CppCore::Memory::copyreverse128<false>((V*)(dst + 3), (V*)(src + 1), n);
+            if (dst[2] || dst[len + 3]) return false;
+            for (size_t i = 0; i < len; i++) if (dst[i + 3] != src[len-i]) return false;
+         }
       #endif
+         return true;
       }
       INLINE static bool copyreverse()
       {
@@ -991,7 +1007,18 @@ namespace CppCore { namespace Test
          uint8_t a[]  = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E };
          uint8_t ar[] = { 0x1E, 0x1D, 0x1C, 0x1B, 0x1A, 0x19, 0x18, 0x17, 0x16, 0x15, 0x14, 0x13, 0x12, 0x11, 0x10, 0x0F, 0x0E, 0x0D, 0x0C, 0x0B, 0x0A, 0x09, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00 };
          CppCore::Memory::copyreverse(r, a, sizeof(r));
-         return CppCore::Memory::equal(r, ar, sizeof(r));
+         if (::memcmp(r, ar, sizeof(r))) return false;
+         CPPCORE_ALIGN16 uint8_t src[144];
+         CPPCORE_ALIGN16 uint8_t dst[144];
+         for (size_t i = 0; i < sizeof(src); i++) src[i] = (uint8_t)(i + 1);
+         for (size_t len = 0; len <= sizeof(dst) - 4; len++)
+         {
+            ::memset(dst, 0, sizeof(dst));
+            CppCore::Memory::copyreverse(dst + 3, src + 1, len);
+            if (dst[2] || dst[len + 3]) return false;
+            for (size_t i = 0; i < len; i++) if (dst[i + 3] != src[len-i]) return false;
+         }
+         return true;
       }
       INLINE static bool streamcopyreverse128()
       {
