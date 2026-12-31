@@ -433,6 +433,7 @@ int main()
    TEST(CppCore::Test::Memory::singlecopy512,          "singlecopy512:          ", std::endl);
    TEST(CppCore::Test::Memory::singlecopy1024,         "singlecopy1024:         ", std::endl);
    TEST(CppCore::Test::Memory::singlecopy2048,         "singlecopy2048:         ", std::endl);
+   TEST(CppCore::Test::Memory::singlecopy4096,         "singlecopy4096:         ", std::endl);
    TEST(CppCore::Test::Memory::copy32,                 "copy32:                 ", std::endl);
    TEST(CppCore::Test::Memory::copy64,                 "copy64:                 ", std::endl);
    TEST(CppCore::Test::Memory::copy128,                "copy128:                ", std::endl);
@@ -482,6 +483,7 @@ int main()
    TEST(CppCore::Test::Memory::reverse64,              "reverse64:              ", std::endl);
    TEST(CppCore::Test::Memory::reverse128,             "reverse128:             ", std::endl);
    TEST(CppCore::Test::Memory::reverse,                "reverse:                ", std::endl);
+   TEST(CppCore::Test::Memory::clear128,               "clear128:               ", std::endl);
    TEST(CppCore::Test::Memory::clear,                  "clear:                  ", std::endl);
    TEST(CppCore::Test::Memory::zbyteidxf32,            "zbyteidxf32:            ", std::endl);
    TEST(CppCore::Test::Memory::zbyteidxf64,            "zbyteidxf64:            ", std::endl);
@@ -691,6 +693,8 @@ int main()
    TEST(CppCore::Test::Containers::Array::modelname<true>,      "modelname_b:     ", std::endl);
    TEST(CppCore::Test::Containers::Array::integerbulk,          "integerbulk:     ", std::endl);
    TEST(CppCore::Test::Containers::Array::integerresize,        "integerresize:   ", std::endl);
+   TEST(CppCore::Test::Containers::Array::insertalias,          "insertalias:     ", std::endl);
+   TEST(CppCore::Test::Containers::Array::removeallalias,       "removeallalias:  ", std::endl);
    TEST(CppCore::Test::Containers::Array::iterator,             "iterator:        ", std::endl);
 #ifndef CPPCORE_NO_THREADING
    TEST(CppCore::Test::Containers::Array::multithreaded<false>, "multithreaded:   ", std::endl);

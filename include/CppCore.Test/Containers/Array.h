@@ -157,6 +157,58 @@ namespace CppCore { namespace Test { namespace Containers
          return true;
       }
 
+      INLINE static bool insertalias()
+      {
+         CppCore::Array::Fix::ST<uint32_t, 4> a;
+         for (size_t idx = 0; idx <= 3; idx++)
+         {
+            for (size_t src = 0; src < 4; src++)
+            {
+               for (uint32_t i = 0; i < 4; i++) a[i] = i;
+               a.setLength(3);
+               if (!a.insertAt(a[src], idx) || a.length() != 4) return false;
+               for (size_t i = 0; i < 4; i++)
+                  if (a[i] != (i == idx ? src : i - (i > idx))) return false;
+            }
+         }
+         if (a.insertAt(a[2], 0)) return false;
+
+         CppCore::Array::Dyn::ST<string> b(4);
+         const string value(64, 'x');
+         b.pushBack("first");
+         b.pushBack("second");
+         b.pushBack(value);
+         if (b.insertAt(b[2], 4) || !b.pushFront(b[2])) return false;
+         return b.length() == 4 && b[0] == value && b[1] == "first" && b[2] == "second" && b[3] == value;
+      }
+
+      INLINE static bool removeallalias()
+      {
+         CppCore::Array::Fix::ST<uint32_t, 6> a;
+         const uint32_t values[] = { 2U, 1U, 1U, 3U, 4U, 1U };
+         a.pushBack(values, 6);
+         if (a.removeAll(a[2]) != 3 || a.length() != 3) return false;
+         if (a.removeAll(1U) != 0 || a.length() != 3) return false;
+         if (a[0] != 2U || a[1] != 3U || a[2] != 4U) return false;
+
+         a.clear();
+         a.pushBack(1U);
+         a.pushBack(1U);
+         if (a.removeAll(a[0]) != 2 || a.length() != 0) return false;
+         if (a.removeAll(1U) != 0) return false;
+
+         struct ByName
+         {
+            static bool nequal(const Model& model, const string& name) { return model.getName() != name; }
+         };
+         CppCore::Array::Fix::ST<Model, 3> b;
+         b.pushBack(Model(1, "remove"));
+         b.pushBack(Model(2, "keep"));
+         b.pushBack(Model(3, "remove"));
+         if (b.removeAll<string, ByName>(b[0].getName()) != 2) return false;
+         return b.length() == 1 && b[0].getId() == 2;
+      }
+
       INLINE static bool modelresize()
       {
          CppCore::Array::Dyn::ST<Model, true> arr(MAXMODELS);
@@ -361,6 +413,8 @@ namespace CppCore { namespace Test { namespace VS { namespace Containers
       TEST_METHOD(MODELID_BULK)   { Assert::AreEqual(true, CppCore::Test::Containers::Array::modelid<true>()); }
       TEST_METHOD(MODELNAME)      { Assert::AreEqual(true, CppCore::Test::Containers::Array::modelname<false>()); }
       TEST_METHOD(MODELNAME_BULK) { Assert::AreEqual(true, CppCore::Test::Containers::Array::modelname<true>()); }
+      TEST_METHOD(INSERTALIAS)    { Assert::AreEqual(true, CppCore::Test::Containers::Array::insertalias()); }
+      TEST_METHOD(REMOVEALLALIAS) { Assert::AreEqual(true, CppCore::Test::Containers::Array::removeallalias()); }
       TEST_METHOD(MODELRESIZE)    { Assert::AreEqual(true, CppCore::Test::Containers::Array::modelresize()); }
       TEST_METHOD(INTEGERRESIZE)  { Assert::AreEqual(true, CppCore::Test::Containers::Array::integerresize()); }
 

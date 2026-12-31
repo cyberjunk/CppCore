@@ -170,6 +170,28 @@ namespace CppCore
          if (ALIGNED) for (size_t i = 0; i < n128; i++) _mm_store_si128 (&mem[i], v);
          else         for (size_t i = 0; i < n128; i++) _mm_storeu_si128(&mem[i], v);
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Set memory that's multiple of 128-bit from 128-bit integer.
+      /// Requires NEON.
+      /// </summary>
+      template<bool ALIGNED=false>
+      INLINE static void set128(uint32x4_t* mem, const size_t n128, const uint32x4_t v)
+      {
+         for (size_t i = 0; i < n128; i++)
+            vst1q_u8((uint8_t*)&mem[i], vreinterpretq_u8_u32(v));
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Set memory that's multiple of 128-bit from 128-bit integer.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED=false>
+      INLINE static void set128(v128_t* mem, const size_t n128, const v128_t v)
+      {
+         for (size_t i = 0; i < n128; i++)
+            wasm_v128_store(&mem[i], v);
+      }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -436,6 +458,26 @@ namespace CppCore
       {
          Memory::set128<ALIGNED>(mem, n128, _mm_setzero_si128());
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Shortcut for calling set128() with zero value.
+      /// Requires NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void clear128(uint32x4_t* mem, const size_t n128)
+      {
+         Memory::set128<ALIGNED>(mem, n128, vdupq_n_u32(0));
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Shortcut for calling set128() with zero value.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void clear128(v128_t* mem, const size_t n128)
+      {
+         Memory::set128<ALIGNED>(mem, n128, wasm_i32x4_splat(0));
+      }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -478,6 +520,10 @@ namespace CppCore
       #endif
       #if defined(CPPCORE_CPUFEAT_SSE2)
          const __m128i z128 = _mm_setzero_si128();
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         const uint8x16_t z128 = vdupq_n_u8(0);
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         const v128_t z128 = wasm_i32x4_splat(0);
       #endif
          while (mem + 64U <= end)
          {
@@ -491,6 +537,16 @@ namespace CppCore
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+            wasm_v128_store(mem, z128); mem += 16U;
+            wasm_v128_store(mem, z128); mem += 16U;
+            wasm_v128_store(mem, z128); mem += 16U;
+            wasm_v128_store(mem, z128); mem += 16U;
          #elif defined(CPPCORE_CPU_64BIT)
             *((uint64_t*)mem) = 0ULL; mem += 8U;
             *((uint64_t*)mem) = 0ULL; mem += 8U;
@@ -526,6 +582,12 @@ namespace CppCore
          #elif defined(CPPCORE_CPUFEAT_SSE2)
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+            wasm_v128_store(mem, z128); mem += 16U;
+            wasm_v128_store(mem, z128); mem += 16U;
          #elif defined(CPPCORE_CPU_64BIT)
             *((uint64_t*)mem) = 0ULL; mem += 8U;
             *((uint64_t*)mem) = 0ULL; mem += 8U;
@@ -546,6 +608,10 @@ namespace CppCore
          {
          #if defined(CPPCORE_CPUFEAT_SSE2)
             _mm_storeu_si128((__m128i*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+            vst1q_u8((uint8_t*)mem, z128); mem += 16U;
+         #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+            wasm_v128_store(mem, z128); mem += 16U;
          #elif defined(CPPCORE_CPU_64BIT)
             *((uint64_t*)mem) = 0ULL; mem += 8U;
             *((uint64_t*)mem) = 0ULL; mem += 8U;
@@ -841,7 +907,37 @@ namespace CppCore
                return false;
          return true;
       }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Returns true if m1 and m2 have n128 identical 128-Bit chunks.
+      /// Requires ARM64 NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static bool equal128(const uint32x4_t* m1, const uint32x4_t* m2, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            if (!CppCore::equal128(
+               vreinterpretq_u32_u8(vld1q_u8((const uint8_t*)&m1[i])),
+               vreinterpretq_u32_u8(vld1q_u8((const uint8_t*)&m2[i]))))
+               return false;
+         return true;
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Returns true if m1 and m2 have n128 identical 128-Bit chunks.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static bool equal128(const v128_t* m1, const v128_t* m2, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            if (!CppCore::equal128(wasm_v128_load(&m1[i]), wasm_v128_load(&m2[i])))
+               return false;
+         return true;
+      }
+#endif
 
+#if defined(CPPCORE_CPUFEAT_SSE2)
       /// <summary>
       /// Returns true if m1 and m2 have n128 identical 128-Bit chunks.
       /// Requires SSE2.
@@ -947,9 +1043,27 @@ namespace CppCore
                return false;
             m1 += 16U; m2 += 16U;
          }
+      #elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+         while (m1 + 16U <= end)
+         {
+            if (!equal128<false>((uint32x4_t*)m1, (uint32x4_t*)m2, 1))
+               return false;
+            m1 += 16U; m2 += 16U;
+         }
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         while (m1 + 16U <= end)
+         {
+            if (!equal128<false>((v128_t*)m1, (v128_t*)m2, 1))
+               return false;
+            m1 += 16U; m2 += 16U;
+         }
       #endif
       #if defined(CPPCORE_CPU_64BIT)
       #if defined(CPPCORE_CPUFEAT_SSE2)
+         if (m1 + 8U <= end)
+      #elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+         if (m1 + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          if (m1 + 8U <= end)
       #else
          while (m1 + 8U <= end)
@@ -1112,7 +1226,35 @@ namespace CppCore
       #endif
          return true;
       }
+#elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Returns true if m has n128 zero 128-Bit chunks.
+      /// Requires ARM64 NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static bool testzero128(const uint32x4_t* m, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            if (!CppCore::testzero128(vreinterpretq_u32_u8(vld1q_u8((const uint8_t*)&m[i]))))
+               return false;
+         return true;
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Returns true if m has n128 zero 128-Bit chunks.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static bool testzero128(const v128_t* m, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            if (!CppCore::testzero128(wasm_v128_load(&m[i])))
+               return false;
+         return true;
+      }
+#endif
 
+#if defined(CPPCORE_CPUFEAT_SSE2)
       /// <summary>
       /// Returns true if m has n128 zero 128-Bit chunks.
       /// Requires SSE2. Uses SSE41 if enabled. 
@@ -1208,6 +1350,10 @@ namespace CppCore
          else if constexpr (DSTALIGN16)               _mm_store_si128 (pdst, _mm_loadu_si128(psrc));
          else if constexpr (SRCALIGN16)               _mm_storeu_si128(pdst, _mm_load_si128 (psrc));
          else                                         _mm_storeu_si128(pdst, _mm_loadu_si128(psrc));
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         vst1q_u8((uint8_t*)dst, vld1q_u8((const uint8_t*)src));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         wasm_v128_store(dst, wasm_v128_load(src));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1252,6 +1398,16 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1328,6 +1484,20 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1444,6 +1614,28 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1592,6 +1784,28 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++)); _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++)); _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1812,6 +2026,44 @@ namespace CppCore
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++)); _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++));
             _mm_storeu_si128 (pdst++, _mm_loadu_si128 (psrc++)); _mm_storeu_si128 (pdst,   _mm_loadu_si128 (psrc));
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         uint8x16_t* pdst = (uint8x16_t*)dst;
+         uint8x16_t* psrc = (uint8x16_t*)src;
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++));
+         vst1q_u8((uint8_t*)pdst++, vld1q_u8((uint8_t*)psrc++)); vst1q_u8((uint8_t*)pdst,   vld1q_u8((uint8_t*)psrc));
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         v128_t* pdst = (v128_t*)dst;
+         v128_t* psrc = (v128_t*)src;
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst++, wasm_v128_load(psrc++));
+         wasm_v128_store(pdst++, wasm_v128_load(psrc++)); wasm_v128_store(pdst,   wasm_v128_load(psrc));
       #else
          uint64_t* pdst = (uint64_t*)dst;
          uint64_t* psrc = (uint64_t*)src;
@@ -1922,6 +2174,28 @@ namespace CppCore
             if (ALIGNED) _mm_store_si128 (&dst[i], _mm_load_si128 (&src[i]));
             else         _mm_storeu_si128(&dst[i], _mm_loadu_si128(&src[i]));
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Copies memory that's multiple of 128-bit using 128-bit chunks.
+      /// Requires NEON.
+      /// </summary>
+      template<bool ALIGNED=false>
+      INLINE static void copy128(uint32x4_t* dst, const uint32x4_t* src, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            vst1q_u8((uint8_t*)&dst[i], vld1q_u8((const uint8_t*)&src[i]));
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Copies memory that's multiple of 128-bit using 128-bit chunks.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED=false>
+      INLINE static void copy128(v128_t* dst, const v128_t* src, const size_t n128)
+      {
+         for (size_t i = 0; i < n128; i++)
+            wasm_v128_store(&dst[i], wasm_v128_load(&src[i]));
+      }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -1984,6 +2258,20 @@ namespace CppCore
             *((uint32_t*)memd) = *((uint32_t*)mems); memd += 4U; mems += 4U;, 
             *((uint16_t*)memd) = *((uint16_t*)mems); memd += 2U; mems += 2U;, 
             *((uint8_t*) memd) = *((uint8_t*) mems); memd += 1U; mems += 1U;);
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         CPPCORE_MEMORY_PROCESS_128X4(len,
+            vst1q_u8((uint8_t*)memd, vld1q_u8((const uint8_t*)mems)); memd += 16U; mems += 16U;,
+            vst1_u8((uint8_t*)memd, vld1_u8((uint8_t*)mems)); memd += 8U; mems += 8U;,
+            *((uint32_t*)memd) = *((uint32_t*)mems); memd += 4U; mems += 4U;,
+            *((uint16_t*)memd) = *((uint16_t*)mems); memd += 2U; mems += 2U;,
+            *((uint8_t*) memd) = *((uint8_t*) mems); memd += 1U; mems += 1U;);
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         CPPCORE_MEMORY_PROCESS_128X4(len,
+            wasm_v128_store(memd, wasm_v128_load(mems)); memd += 16U; mems += 16U;,
+            *((uint64_t*)memd) = *((uint64_t*)mems); memd += 8U; mems += 8U;,
+            *((uint32_t*)memd) = *((uint32_t*)mems); memd += 4U; mems += 4U;,
+            *((uint16_t*)memd) = *((uint16_t*)mems); memd += 2U; mems += 2U;,
+            *((uint8_t*) memd) = *((uint8_t*) mems); memd += 1U; mems += 1U;);
       #elif defined(CPPCORE_CPU_64BIT)
          CPPCORE_MEMORY_PROCESS_64X8(len, 
             *((uint64_t*)memd) = *((uint64_t*)mems); memd += 8U; mems += 8U;, 
@@ -2025,6 +2313,20 @@ namespace CppCore
       #elif defined(CPPCORE_CPUFEAT_SSE2)
          CPPCORE_MEMORY_PROCESS_128X4(len, 
             memd -= 16U; mems -= 16U; _mm_storeu_si128((__m128i*)memd, _mm_loadu_si128((__m128i*)mems));,
+            memd -=  8U; mems -=  8U; *((uint64_t*)memd) = *((uint64_t*)mems);,
+            memd -=  4U; mems -=  4U; *((uint32_t*)memd) = *((uint32_t*)mems);,
+            memd -=  2U; mems -=  2U; *((uint16_t*)memd) = *((uint16_t*)mems);,
+            memd -=  1U; mems -=  1U; *((uint8_t*) memd) = *((uint8_t*) mems);)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         CPPCORE_MEMORY_PROCESS_128X4(len,
+            memd -= 16U; mems -= 16U; vst1q_u8((uint8_t*)memd, vld1q_u8((uint8_t*)mems));,
+            memd -=  8U; mems -=  8U; vst1_u8((uint8_t*)memd, vld1_u8((uint8_t*)mems));,
+            memd -=  4U; mems -=  4U; *((uint32_t*)memd) = *((uint32_t*)mems);,
+            memd -=  2U; mems -=  2U; *((uint16_t*)memd) = *((uint16_t*)mems);,
+            memd -=  1U; mems -=  1U; *((uint8_t*) memd) = *((uint8_t*) mems);)
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         CPPCORE_MEMORY_PROCESS_128X4(len,
+            memd -= 16U; mems -= 16U; wasm_v128_store(memd, wasm_v128_load(mems));,
             memd -=  8U; mems -=  8U; *((uint64_t*)memd) = *((uint64_t*)mems);,
             memd -=  4U; mems -=  4U; *((uint32_t*)memd) = *((uint32_t*)mems);,
             memd -=  2U; mems -=  2U; *((uint16_t*)memd) = *((uint16_t*)mems);,
@@ -2393,6 +2695,30 @@ namespace CppCore
             for (size_t i = 0; i < n128; i++)
                _mm_storeu_si128(&dst[i], _mm_shuffle_epi8(_mm_loadu_si128(&src[LST-i]), MASK));
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Copies (in reverse byte order) memory that's multiple of 128-bit using 128-bit chunks.
+      /// Requires NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void copyreverse128(uint32x4_t* dst, const uint32x4_t* src, const size_t n128)
+      {
+         const size_t LST = n128-1U;
+         for (size_t i = 0; i < n128; i++)
+            vst1q_u8((uint8_t*)&dst[i], vreinterpretq_u8_u32(CppCore::loadr128<ALIGNED>(&src[LST-i])));
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Copies (in reverse byte order) memory that's multiple of 128-bit using 128-bit chunks.
+      /// Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void copyreverse128(v128_t* dst, const v128_t* src, const size_t n128)
+      {
+         const size_t LST = n128-1U;
+         for (size_t i = 0; i < n128; i++)
+            wasm_v128_store(&dst[i], CppCore::loadr128<ALIGNED>(&src[LST-i]));
+      }
 #endif
 
       /// <summary>
@@ -2412,9 +2738,27 @@ namespace CppCore
             _mm_storeu_si128((__m128i*)dst, _mm_shuffle_epi8(_mm_loadu_si128((__m128i*)src), MASK));
             dst += 16U;
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         while (dst + 16U <= end)
+         {
+            src -= 16U;
+            vst1q_u8((uint8_t*)dst, vreinterpretq_u8_u32(CppCore::loadr128((uint32x4_t*)src)));
+            dst += 16U;
+         }
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         while (dst + 16U <= end)
+         {
+            src -= 16U;
+            wasm_v128_store(dst, CppCore::loadr128((v128_t*)src));
+            dst += 16U;
+         }
       #endif
       #if defined(CPPCORE_CPU_64BIT)
       #if defined(CPPCORE_CPUFEAT_SSSE3)
+         if (dst + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         if (dst + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          if (dst + 8U <= end)
       #else
          while (dst + 8U <= end)
@@ -2614,6 +2958,36 @@ namespace CppCore
             }
          }
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Swaps memory that's multiple of 128-bit using 128-bit chunks. Requires NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void swap128(uint32x4_t* mem1, uint32x4_t* mem2, const size_t n128)
+      {
+         uint8x16_t t;
+         for (size_t i = 0; i < n128; i++)
+         {
+            t = vld1q_u8((uint8_t*)&mem1[i]);
+            vst1q_u8((uint8_t*)&mem1[i], vld1q_u8((uint8_t*)&mem2[i]));
+            vst1q_u8((uint8_t*)&mem2[i], t);
+         }
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Swaps memory that's multiple of 128-bit using 128-bit chunks. Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void swap128(v128_t* mem1, v128_t* mem2, const size_t n128)
+      {
+         v128_t t;
+         for (size_t i = 0; i < n128; i++)
+         {
+            t = wasm_v128_load(&mem1[i]);
+            wasm_v128_store(&mem1[i], wasm_v128_load(&mem2[i]));
+            wasm_v128_store(&mem2[i], t);
+         }
+      }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -2703,9 +3077,25 @@ namespace CppCore
             swap128<false>((__m128i*)dst, (__m128i*)src, 1);
             dst += 16U; src += 16U;
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         while (dst + 16U <= end)
+         {
+            swap128<false>((uint32x4_t*)dst, (uint32x4_t*)src, 1);
+            dst += 16U; src += 16U;
+         }
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         while (dst + 16U <= end)
+         {
+            swap128<false>((v128_t*)dst, (v128_t*)src, 1);
+            dst += 16U; src += 16U;
+         }
       #endif
       #if defined(CPPCORE_CPU_64BIT)
       #if defined(CPPCORE_CPUFEAT_SSE2)
+         if (dst + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         if (dst + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          if (dst + 8U <= end)
       #else
          while (dst + 8U <= end)

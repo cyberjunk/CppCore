@@ -1,6 +1,7 @@
 #pragma once
 
 #include <CppCore/Root.h>
+#include <CppCore/LockGuard.h>
 #include <CppCore/Containers/Pool.h>
 
 namespace CppCore
@@ -618,12 +619,17 @@ namespace CppCore
          }
       };
 
+   #ifndef CPPCORE_NO_THREADING
       /// <summary>
       /// BinaryTree for Multi Thread Access
       /// </summary>
       template<class T, size_t SIZE, typename KEY = T>
       class MT : ST<T, SIZE, KEY>
       {
+      private:
+         MT(const MT&) = delete;
+         MT& operator=(const MT&) = delete;
+
       protected:
          CPPCORE_MUTEX_TYPE mLock;
 
@@ -635,32 +641,26 @@ namespace CppCore
          template<typename COMPARER = Comparer<T, KEY>>
          INLINE bool find(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE, KEY>::template find<COMPARER>(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE, KEY>::template find<COMPARER>(key, item);
          }
          template<typename COMPARER = Comparer<T, T>>
          INLINE void insert(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ST<T, SIZE, KEY>::template insert<COMPARER>(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return;
          }
          template<typename COMPARER = Comparer<T, KEY>>
          INLINE void remove(const KEY& key)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ST<T, SIZE, KEY>::template remove<COMPARER>(key);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return;
          }
-         INLINE void clear()
+         // The traversal stack is one-based; SIZE + 1 entries always suffice.
+         INLINE void clear(Node<T>** stack)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            ST<T, SIZE, KEY>::clear();
-            CPPCORE_MUTEX_UNLOCK(mLock);
+            LockGuard guard(mLock);
+            ST<T, SIZE, KEY>::clear(stack);
          }
          /// <summary>
          /// BEWARE: You must consider the returned value already outdated/invalid.
@@ -668,11 +668,10 @@ namespace CppCore
          /// </summary>
          INLINE size_t length()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ST<T, SIZE, KEY>::length();
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE, KEY>::length();
          }
       };
+   #endif
    };
 }

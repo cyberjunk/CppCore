@@ -1,6 +1,7 @@
 #pragma once
 
 #include <CppCore/Root.h>
+#include <CppCore/LockGuard.h>
 #include <CppCore/Containers/Util/QuickSort.h>
 #include <CppCore/Containers/Util/BinarySearch.h>
 
@@ -19,6 +20,9 @@ namespace CppCore
       template<class T, size_t SIZE>
       class ST
       {
+      private:
+         static_assert(SIZE > 0);
+
       protected:
          T      mData[SIZE];
          size_t mLength;
@@ -45,7 +49,7 @@ namespace CppCore
             INLINE Iterator(size_t idx, ST& queue) : mIdx(idx), mQueue(queue) { }
             INLINE T&        operator*()                           { return mQueue[mIdx];  }
             INLINE Iterator& operator++()                          { mIdx--; return *this; }
-            INLINE bool      operator!=(const Iterator& end) const { return mIdx != numeric_limits<size_t>::max(); }
+            INLINE bool      operator!=(const Iterator& oth) const { return mIdx != oth.mIdx; }
          };
 
       public:
@@ -58,7 +62,7 @@ namespace CppCore
             mIdxDequeue(0) { }
 
          INLINE Iterator begin() { return Iterator(mLength-1, *this); }
-         INLINE Iterator end()   { return Iterator(0, *this);         }
+         INLINE Iterator end()   { return Iterator(numeric_limits<size_t>::max(), *this); }
 
          /// <summary>
          /// Complexity: O(1)
@@ -132,12 +136,15 @@ namespace CppCore
             const size_t LEN = mLength;
             if (idx <= LEN && LEN < SIZE)
             {
-               // swap the first unused slot to idx slot
+               // temporary copy
+               const T tmp = item;
+
+               // shift elements to free slot at idx
                for (size_t k = LEN; k > idx; k--)
-                  swap(k, k - 1);
+                  (*this)[k] = (*this)[k - 1];
 
                // save new item at idx
-               (*this)[idx] = item;
+               (*this)[idx] = tmp;
 
                // save incremented size
                mLength = LEN + 1;
@@ -201,10 +208,13 @@ namespace CppCore
             const size_t CURSIZE = mLength;
             if (CURSIZE > 0)
             {
-               const size_t IDX = mIdxEnqueue; // get index for dequeue
-               item       = mData[IDX];        // set return item
-               mLength     = CURSIZE - 1;      // save decremented size
-               mIdxEnqueue = IDX > 0 ? IDX - 1 : SIZE - 1;
+               // get index for dequeue
+               const size_t IDX = mIdxEnqueue > 0 ?
+                  mIdxEnqueue - 1 :
+                  SIZE - 1;
+               item        = mData[IDX];  // set return item
+               mLength     = CURSIZE - 1; // save decremented size
+               mIdxEnqueue = IDX;
                return true;
             }
             else
@@ -236,7 +246,11 @@ namespace CppCore
          {
             if (mLength > 0)
             {
-               item = mData[mIdxEnqueue];
+               // get index for dequeue
+               const size_t IDX = mIdxEnqueue > 0 ?
+                  mIdxEnqueue - 1 :
+                  SIZE - 1;
+               item = mData[IDX];
                return true;
             }
             else
@@ -270,7 +284,7 @@ namespace CppCore
             while (idx > 0)
             {
                const size_t left = idx - 1;
-               if (COMPARER::less(mData[idx], mData[left]))
+               if (COMPARER::less((*this)[idx], (*this)[left]))
                {
                   swap(idx, left);
                   idx = left;
@@ -290,7 +304,7 @@ namespace CppCore
             while (idx < len - 1)
             {
                const size_t right = idx + 1;
-               if (COMPARER::less(mData[right], mData[idx]))
+               if (COMPARER::less((*this)[right], (*this)[idx]))
                {
                   swap(idx, right);
                   idx = right;
@@ -422,6 +436,9 @@ namespace CppCore
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE size_t removeAll(const KEY& key)
          {
+            // need a copy because removeAt may shift the element referenced by key.
+            const KEY tmp = key;
+
             // remove counter
             size_t removed = 0;
 
@@ -432,7 +449,7 @@ namespace CppCore
             for (size_t i = beg; i != end; i--)
             {
                // no match
-               if (COMPARER::nequal((*this)[i], key))
+               if (COMPARER::nequal((*this)[i], tmp))
                   continue;
 
                // found
@@ -502,6 +519,10 @@ namespace CppCore
       template<typename T, size_t SIZE>
       class MT : ST<T, SIZE>
       {
+      private:
+         MT(const MT&) = delete;
+         MT& operator=(const MT&) = delete;
+
       protected:
          CPPCORE_MUTEX_TYPE mLock;
       public:
@@ -510,37 +531,28 @@ namespace CppCore
          INLINE size_t size() const { return SIZE; }
          INLINE bool pushBack(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::pushBack(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::pushBack(item);
          }
          INLINE bool pushFront(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::pushFront(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::pushFront(item);
          }
          INLINE bool popBack(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::popBack(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::popBack(item);
          }
          INLINE bool popFront(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::popFront(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::popFront(item);
          }
          INLINE void clear()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ST<T, SIZE>::clear();
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
          /// <summary>
          /// BEWARE: You must consider the returned value already outdated/invalid.
@@ -548,10 +560,8 @@ namespace CppCore
          /// </summary>
          INLINE size_t length()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ST<T, SIZE>::length();
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::length();
          }
 
          // TODO: Several function wrapping missing, e.g. sort/find/insertSorted..
@@ -559,26 +569,20 @@ namespace CppCore
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE bool removeOneSorted(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::template removeOneSorted<KEY, COMPARER>(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::template removeOneSorted<KEY, COMPARER>(key, item);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE bool removeOneUnsorted(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::template removeOneUnsorted<KEY, COMPARER>(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::template removeOneUnsorted<KEY, COMPARER>(key, item);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE size_t removeAll(const KEY& key)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ST<T, SIZE>::template removeAll<KEY, COMPARER>(key);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::template removeAll<KEY, COMPARER>(key);
          }
       };
    #endif

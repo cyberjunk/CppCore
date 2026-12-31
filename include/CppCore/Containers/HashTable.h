@@ -1,6 +1,7 @@
 #pragma once
 
 #include <CppCore/Root.h>
+#include <CppCore/LockGuard.h>
 #include <CppCore/Containers/Util/Comparer.h>
 #include <CppCore/Containers/Pool.h>
 #include <CppCore/Hash/Murmur3.h>
@@ -40,6 +41,9 @@ namespace CppCore
       private:
          static_assert(POOLSIZE <= TABLESIZE);
          static_assert(popcnt64_generic(TABLESIZE) == 1U);
+
+         ST(const ST&) = delete;
+         ST& operator=(const ST&) = delete;
 
       public:
          using EntryPool = Pool::Fix::ST<Entry<T>, POOLSIZE>;
@@ -109,7 +113,7 @@ namespace CppCore
                return *this;
             }
             INLINE T& operator*() { return mEntry->Data; }
-            INLINE bool operator!=(const Iterator& end) const { return mEntry != 0; }
+            INLINE bool operator!=(const Iterator& other) const { return mEntry != other.mEntry; }
          };
 
       public:
@@ -129,7 +133,7 @@ namespace CppCore
          /// <summary>
          /// Iterator end()
          /// </summary>
-         INLINE Iterator end() { return Iterator(mLength - 1, *this); }
+         INLINE Iterator end() { return Iterator(TABLESIZE, *this); }
 
          /// <summary>
          /// Complexity: O(1)
@@ -348,6 +352,22 @@ namespace CppCore
          }
 
          /// <summary>
+         /// Tries to remove an item from the HashTable and
+         /// pushes it back to the free ones directly.
+         /// </summary>
+         INLINE bool removeAndPushFree(const KEY& key, T& item)
+         {
+            if (Entry<T>* o = remove(key))
+            {
+               item = o->Data;
+               mPool.pushBack(o);
+               return true;
+            }
+            else
+               return false;
+         }
+
+         /// <summary>
          /// Dynamically determines the amount of collisions and
          /// the highest collisions found for a single bucket.
          /// Complexity: O(SIZE)
@@ -400,30 +420,23 @@ namespace CppCore
          INLINE size_t size() const { return TABLESIZE; }
          INLINE void clear()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             Base::clear();
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
          INLINE bool find(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = Base::find(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return Base::find(key, item);
          }
          INLINE bool insert(const KEY& key, const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = Base::insert(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return Base::insert(key, item);
          }
          INLINE bool remove(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = Base::remove(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return Base::removeAndPushFree(key, item);
          }
       };
    #endif

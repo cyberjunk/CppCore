@@ -3,6 +3,7 @@
 #include <CppCore/Root.h>
 #include <CppCore/Memory.h>
 #include <CppCore/Iterator.h>
+#include <CppCore/LockGuard.h>
 #include <CppCore/Containers/Util/QuickSort.h>
 #include <CppCore/Containers/Util/BinarySearch.h>
 
@@ -29,6 +30,11 @@ namespace CppCore
          /// Helper for casting this from template to final instance type.
          /// </summary>
          INLINE TARRAY& thiss() { return *((TARRAY*)this); }
+
+         /// <summary>
+         /// Helper for casting this from template to final instance type.
+         /// </summary>
+         INLINE const TARRAY& thiss() const { return *((const TARRAY*)this); }
 
       public:
          /// <summary>
@@ -98,7 +104,7 @@ namespace CppCore
          /// <summary>
          /// Tries to shift all elements starting at idx leftwards by n slots.
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool shiftleft(const size_t idx, const size_t n)
          {
             const size_t LEN  = mLength;
@@ -124,7 +130,7 @@ namespace CppCore
          /// <summary>
          /// Tries to shift all elements starting at idx rightwards by n slots.
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool shiftright(const size_t idx, const size_t n)
          {
             const size_t LEN  = mLength;
@@ -156,7 +162,7 @@ namespace CppCore
          /// <summary>
          /// Complexity: O(n)
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool removeAt(T& item, size_t idx)
          {
             const size_t LEN = mLength;
@@ -182,20 +188,32 @@ namespace CppCore
          /// <summary>
          /// Complexity: O(n)
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE bool insertAt(const T& item, size_t idx)
          {
-            if (idx == mLength)
-            {
+            const size_t LEN = mLength;
+            if (idx == LEN)
                return pushBack(item);
-            }
-            else if (shiftright<FLATCOPY>(idx, 1))
+            if (idx > LEN || LEN >= thiss().size())
+               return false;
+
+            T* data = thiss().mData;
+            const T* src = ::std::addressof(item);
+            const ::std::less<const T*> less;
+
+            // The shift overwrites slots idx+1 through LEN, inclusive.
+            if (less(data + idx, src) && !less(data + LEN, src))
             {
-               thiss().mData[idx] = item;
-               return true;
+               const T tmp(item);
+               shiftright<FLATCOPY>(idx, 1);
+               data[idx] = tmp;
             }
             else
-               return false;
+            {
+               shiftright<FLATCOPY>(idx, 1);
+               data[idx] = item;
+            }
+            return true;
          }
          
          //////////////////////////////////////////////////////////////////////
@@ -286,7 +304,7 @@ namespace CppCore
          /// Pushes n elements to the end of the array.
          /// Returns number of elements pushed.
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t pushBack(const T* items, size_t n)
          {
             size_t len = mLength;
@@ -310,7 +328,7 @@ namespace CppCore
          /// Pops n elements from the end of the array. Returns number of elements popped.
          /// Iterate popped items backwards for same order as in multiple single popBack().
          /// </summary>
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t popBack(T* items, size_t n)
          {
             size_t len = mLength;
@@ -487,34 +505,38 @@ namespace CppCore
          }
 
          /// <summary>
-         /// Complexity: O(n+k*n) , k=found matches
+         /// Complexity: O(n)
          /// </summary>
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE size_t removeAll(const KEY& key)
          {
-            // remove counter
-            size_t removed = 0;
+            const size_t LEN = mLength;
+            size_t dst;
 
-            // backwards for removal!
-            const     size_t beg = mLength - 1;
-            constexpr size_t end = numeric_limits<size_t>::max();
+            if (!findIdxUnsorted<KEY, COMPARER>(key, dst))
+               return 0;
 
-            for (size_t i = beg; i != end; i--)
+            T* data = thiss().mData;
+
+            // Only slots [dst, LEN-1) can be overwritten, including their member keys.
+            const ::std::less<const void*> less;
+            const void* addr = ::std::addressof(key);
+            if (!less(addr, data + dst) && less(addr, data + LEN - 1))
             {
-               // no match
-               if (COMPARER::nequal(thiss().mData[i], key))
-                  continue;
-
-               // found
-               else
-               {
-                  T temp;
-                  removeAt(temp, i);
-                  removed++;
-               }
+               const KEY tmp(key);
+               for (size_t src = dst + 1; src < LEN; src++)
+                  if (COMPARER::nequal(data[src], tmp))
+                     data[dst++] = data[src];
+            }
+            else
+            {
+               for (size_t src = dst + 1; src < LEN; src++)
+                  if (COMPARER::nequal(data[src], key))
+                     data[dst++] = data[src];
             }
 
-            return removed;
+            mLength = dst;
+            return LEN - dst;
          }
 
          /// <summary>
@@ -567,107 +589,86 @@ namespace CppCore
       class MT : ARR
       {
          friend Array::Base<T, ARR>;
+      private:
+         MT(const MT&) = delete;
+         MT& operator=(const MT&) = delete;
       public:
          using Base = ARR;
       protected:
-         CPPCORE_MUTEX_TYPE mLock;
+         mutable CPPCORE_MUTEX_TYPE mLock;
       public:
          INLINE MT() : ARR() { CPPCORE_MUTEX_INIT(mLock); }
          INLINE MT(const size_t size) : ARR(size) { CPPCORE_MUTEX_INIT(mLock); }
          INLINE ~MT() { CPPCORE_MUTEX_DELETE(mLock); }
          INLINE bool pushBack(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::pushBack(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::pushBack(item);
          }
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t pushBack(const T* items, size_t n)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::template pushBack<FLATCOPY>(items, n);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template pushBack<FLATCOPY>(items, n);
          }
          INLINE bool pushFront(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::pushFront(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::pushFront(item);
          }
          INLINE bool popBack(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::popBack(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::popBack(item);
          }
-         template<bool FLATCOPY = ::std::is_trivially_constructible<T>::value>
+         template<bool FLATCOPY = ::std::is_trivially_copyable<T>::value>
          INLINE size_t popBack(T* items, size_t n)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::template popBack<FLATCOPY>(items, n);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template popBack<FLATCOPY>(items, n);
          }
          INLINE bool popFront(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::popFront(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::popFront(item);
          }
          INLINE void clear()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ARR::clear();
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
-         INLINE size_t length()
+         INLINE size_t length() const
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::length();
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::length();
          }
-         INLINE size_t size()
+         INLINE size_t size() const
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::size();
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::size();
          }
          INLINE void resize(const size_t newSize)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ARR::resize(newSize);
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE bool removeOneSorted(const KEY& key, T& item, size_t& idx)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::template removeOneSorted<KEY, COMPARER>(key, item, idx);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template removeOneSorted<KEY, COMPARER>(key, item, idx);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE bool removeOneUnsorted(const KEY& key, T& item, size_t& idx)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ARR::template removeOneUnsorted<KEY, COMPARER>(key, item, idx);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template removeOneUnsorted<KEY, COMPARER>(key, item, idx);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE size_t removeAll(const KEY& key)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ARR::template removeAll<KEY, COMPARER>(key);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ARR::template removeAll<KEY, COMPARER>(key);
          }
          // TODO: Several more missing here
       };
@@ -685,16 +686,25 @@ namespace CppCore
          /// <summary>
          /// Dynamic Size Array for Single Thread Access
          /// </summary>
-         template<typename T, bool CONSTRUCT = !::std::is_trivially_constructible<T>::value>
-         class ST : public Array::Base<T, ST<T, CONSTRUCT>>
+         template<
+            typename T,
+            bool CONSTRUCT = !::std::is_trivially_constructible_v<T>,
+            bool FLATCOPY  =  ::std::is_trivially_copyable_v<T>,
+            bool DESTRUCT  = !::std::is_trivially_destructible_v<T>>
+         class ST : public Array::Base<T, ST<T, CONSTRUCT, FLATCOPY, DESTRUCT>>
          {
-            friend Array::Base<T, ST<T, CONSTRUCT>>;
+            using Base = Array::Base<T, ST>;
+            friend Base;
+
+         private:
+            ST(const ST&) = delete;
+            ST& operator=(const ST&) = delete;
 
          public:
             /// <summary>
             /// Alignment used for Memory on the Heap.
             /// </summary>
-            static constexpr size_t ALIGNMENT = 64;
+            static constexpr size_t ALIGNMENT = CppCore::rupptwo(alignof(T), size_t(64));
 
          protected:
             size_t mSize;
@@ -704,11 +714,11 @@ namespace CppCore
             /// <summary>
             /// Constructor
             /// </summary>
-            INLINE ST(const size_t size = 0) : Array::Base<T, ST<T, CONSTRUCT>>(),
+            INLINE ST(const size_t size = 0) : Base(),
                mSize(size),
                mData(Memory::alignedalloc<T>(size, ALIGNMENT))
             {
-               if (CONSTRUCT)
+               if constexpr (CONSTRUCT)
                   for (size_t i = 0; i < mSize; i++)
                      new (&mData[i]) T();
             }
@@ -718,7 +728,7 @@ namespace CppCore
             /// </summary>
             INLINE ~ST()
             {
-               if (CONSTRUCT)
+               if constexpr (DESTRUCT)
                   for (size_t i = 0; i < mSize; i++)
                      mData[i].~T();
 
@@ -745,19 +755,31 @@ namespace CppCore
                   // grow
                   if (newSize > SIZE)
                   {
-                     Memory::streamcopy128x4(newData, mData, sizeof(T) * SIZE);
-                     if (CONSTRUCT)
+                     // copy existing
+                     if constexpr (FLATCOPY)
+                        Memory::streamcopy128x4(newData, mData, sizeof(T) * SIZE);
+                     else for (size_t i = 0; i < SIZE; i++)
+                        new (&newData[i]) T(mData[i]);
+
+                     // construct new ones
+                     if constexpr (CONSTRUCT)
                         for (size_t i = SIZE; i < newSize; i++)
                            new (&newData[i]) T();
                   }
                   // shrink
                   else
                   {
-                     Memory::streamcopy128x4(newData, mData, sizeof(T) * newSize);
-                     if (CONSTRUCT)
-                        for (size_t i = newSize; i < SIZE; i++)
-                           mData[i].~T();
+                     // copy existing
+                     if constexpr (FLATCOPY)
+                        Memory::streamcopy128x4(newData, mData, sizeof(T) * newSize);
+                     else for (size_t i = 0; i < newSize; i++)
+                        new (&newData[i]) T(mData[i]);
                   }
+
+                  // destruct all old ones
+                  if constexpr (DESTRUCT)
+                     for (size_t i = 0; i < SIZE; i++)
+                        mData[i].~T();
 
                   // set length to new size if we shrinked below
                   if (newSize < LEN)
@@ -780,12 +802,15 @@ namespace CppCore
 
       #ifndef CPPCORE_NO_THREADING
          /// <summary>
-         /// Fixed Size Array for Multi Thread Access
+         /// Dynamic Size Array for Multi Thread Access
          /// </summary>
-         template<class T, bool CONSTRUCT = !::std::is_trivially_constructible<T>::value>
-         class MT : public Array::MT<T, ST<T, CONSTRUCT>>
+         template<class T,
+            bool CONSTRUCT = !::std::is_trivially_constructible_v<T>,
+            bool FLATCOPY  =  ::std::is_trivially_copyable_v<T>,
+            bool DESTRUCT  = !::std::is_trivially_destructible_v<T>>
+         class MT : public Array::MT<T, ST<T, CONSTRUCT, FLATCOPY, DESTRUCT>>
          {
-            using Base = Array::MT<T, ST<T, CONSTRUCT>>;
+            using Base = Array::MT<T, ST<T, CONSTRUCT, FLATCOPY, DESTRUCT>>;
             friend Base;
 
          public:

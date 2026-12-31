@@ -20,6 +20,11 @@ namespace CppCore { namespace Test
          const uint64x2_t v = { lo, hi };
          return vreinterpretq_u32_u64(v);
       }
+   #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      INLINE static v128_t set128(uint64_t hi, uint64_t lo)
+      {
+         return wasm_u64x2_make(lo, hi);
+      }
    #endif
    public:
       INLINE static bool bytemaskequal128()
@@ -140,21 +145,21 @@ namespace CppCore { namespace Test
             CppCore::bytemaskequal128(
                _mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), 
                _mm_set_epi64x(0xABABABABABABABABULL, 0xABABABABABABABABULL)) == 0x0000U;
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
-         const auto zero = vdupq_n_u32(0U);
-         const auto ones = vdupq_n_u32(0xFFFFFFFFU);
-         const auto ab = vdupq_n_u32(0xABABABABU);
-         uint8_t bytes[16] = {};
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         const auto zero = set128(0, 0);
+         const auto ones = set128(UINT64_MAX, UINT64_MAX);
+         const auto ab = set128(0xABABABABABABABABULL, 0xABABABABABABABABULL);
+         alignas(16) uint8_t bytes[16] = {};
          for (uint32_t i = 0; i < 16; i++)
          {
             bytes[i] = 0xFF;
-            if (CppCore::bytemaskequal128(vreinterpretq_u32_u8(vld1q_u8(bytes)), ones) != (1U << i)) return false;
+            if (CppCore::bytemaskequal128(CPPCORE_CHUNK_LOAD128(uint8_t, bytes), ones) != (1U << i)) return false;
             bytes[i] = 0;
          }
          for (uint32_t i = 0; i < 16; i++)
          {
             bytes[i] = 0xFF;
-            if (CppCore::bytemaskequal128(vreinterpretq_u32_u8(vld1q_u8(bytes)), ones) != ((2U << i) - 1U)) return false;
+            if (CppCore::bytemaskequal128(CPPCORE_CHUNK_LOAD128(uint8_t, bytes), ones) != ((2U << i) - 1U)) return false;
          }
          return
             CppCore::bytemaskequal128(zero, ones) == 0x0000U &&
@@ -500,7 +505,7 @@ namespace CppCore { namespace Test
             CppCore::equal128(
                _mm_set_epi64x(0x1000000000000000ULL, 0xFFFFFFFFFFFFFFFFULL), 
                _mm_set_epi64x(0x1000000000000000ULL, 0xFFFFFFFFFFFFFFFFULL)) == true;
-      #elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #elif (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          const auto zero = set128(0, 0);
          const auto ones = set128(UINT64_MAX, UINT64_MAX);
          const auto mixed = set128(0x1000000000000000ULL, UINT64_MAX);
@@ -589,7 +594,7 @@ namespace CppCore { namespace Test
             CppCore::testzero128(_mm_set_epi64x(0x0000000000000000ULL, 0x0000000000000001ULL)) == false &&
             CppCore::testzero128(_mm_set_epi64x(0x0000001000000100ULL, 0x0000001000100001ULL)) == false &&
             CppCore::testzero128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == false;
-      #elif defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #elif (defined(CPPCORE_CPU_ARM64) && defined(CPPCORE_CPUFEAT_ARM_NEON)) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          return
             CppCore::testzero128(set128(0, 0)) &&
             !CppCore::testzero128(set128(1, 0)) &&
@@ -618,7 +623,7 @@ namespace CppCore { namespace Test
 
       INLINE static bool bitwise128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          const auto a = set128(0xAAAAAAAAAAAAAAAAULL, 0x5555555555555555ULL);
          const auto b = set128(0xCCCCCCCCCCCCCCCCULL, 0x3333333333333333ULL);
          auto x = a;
@@ -1258,7 +1263,7 @@ namespace CppCore { namespace Test
 
       INLINE static bool bytedup128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          return
             CppCore::equal(CppCore::bytedup128(0x00U), set128(0, 0)) &&
             CppCore::equal(CppCore::bytedup128(0xFFU), set128(UINT64_MAX, UINT64_MAX)) &&
@@ -1304,7 +1309,7 @@ namespace CppCore { namespace Test
          return
             CppCore::equal128(CppCore::loadr128<false>(&v0), r0) &&
             CppCore::equal128(CppCore::loadr128<true> (&v1), r1);
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          const auto v0 = set128(0x0F0E0D0C0B0A0908ULL, 0x0706050403020100ULL);
          const auto v1 = set128(0x0001020304050607ULL, 0x08090A0B0C0D0E0FULL);
          return
@@ -1350,10 +1355,10 @@ namespace CppCore { namespace Test
          CppCore::storer128<false>(&v, _mm_set_epi8(0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F));
          if (!CppCore::equal128(v,     _mm_set_epi8(0x0F, 0x0E, 0x0D, 0x0C, 0x0B, 0x0A, 0x09, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00))) return false;
          return true;
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          const auto v0 = set128(0x0F0E0D0C0B0A0908ULL, 0x0706050403020100ULL);
          const auto v1 = set128(0x0001020304050607ULL, 0x08090A0B0C0D0E0FULL);
-         uint32x4_t v;
+         auto v = v0;
          CppCore::storer128<false>(&v, v0);
          if (!CppCore::equal(v, v1)) return false;
          CppCore::storer128<true>(&v, v1);
@@ -1507,17 +1512,18 @@ namespace CppCore { namespace Test
             CppCore::zbyteidxl128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFF00FFULL)) == 14ULL &&
             CppCore::zbyteidxl128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFF00ULL)) == 15ULL &&
             CppCore::zbyteidxl128(_mm_set_epi64x(0xF00FF00FF00FF00FULL, 0xF00FF00FF00FF00FULL)) == 16ULL;
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
-         uint8x16_t v = vdupq_n_u8(0xFF);
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         alignas(16) uint8_t v[16];
+         CppCore::bytedup(0xFF, v);
          for (uint32_t i = 0; i < 16; i++)
          {
             v[i] = 0;
-            if (CppCore::zbyteidxl128(vreinterpretq_u32_u8(v)) != 15U-i) return false;
+            if (CppCore::zbyteidxl128(CPPCORE_CHUNK_LOAD128(uint8_t, v)) != 15U-i) return false;
             v[i] = 0xFF;
          }
          return
-            CppCore::zbyteidxl128(vdupq_n_u32(0U)) == 0U &&
-            CppCore::zbyteidxl128(vdupq_n_u32(0xF00FF00FU)) == 16U;
+            CppCore::zbyteidxl128(set128(0, 0)) == 0U &&
+            CppCore::zbyteidxl128(set128(0xF00FF00FF00FF00FULL, 0xF00FF00FF00FF00FULL)) == 16U;
       #else
          return true;
       #endif
@@ -1695,18 +1701,19 @@ namespace CppCore { namespace Test
             CppCore::zbyteidxr128(_mm_set_epi64x(0x00FFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == 15ULL &&
             CppCore::zbyteidxr128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL)) == 16ULL &&
             CppCore::zbyteidxr128(_mm_set_epi64x(0xF00FF00FF00FF00FULL, 0xF00FF00FF00FF00FULL)) == 16ULL;
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
-         uint8x16_t v = vdupq_n_u8(0xFF);
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         alignas(16) uint8_t v[16];
+         CppCore::bytedup(0xFF, v);
          for (uint32_t i = 0; i < 16; i++)
          {
             v[i] = 0;
-            if (CppCore::zbyteidxr128(vreinterpretq_u32_u8(v)) != i) return false;
+            if (CppCore::zbyteidxr128(CPPCORE_CHUNK_LOAD128(uint8_t, v)) != i) return false;
             v[i] = 0xFF;
          }
          return
-            CppCore::zbyteidxr128(vdupq_n_u32(0U)) == 0U &&
-            CppCore::zbyteidxr128(vdupq_n_u32(0xFFFFFFFFU)) == 16U &&
-            CppCore::zbyteidxr128(vdupq_n_u32(0xF00FF00FU)) == 16U;
+            CppCore::zbyteidxr128(set128(0, 0)) == 0U &&
+            CppCore::zbyteidxr128(set128(UINT64_MAX, UINT64_MAX)) == 16U &&
+            CppCore::zbyteidxr128(set128(0xF00FF00FF00FF00FULL, 0xF00FF00FF00FF00FULL)) == 16U;
       #else
          return true;
       #endif
@@ -1885,18 +1892,19 @@ namespace CppCore { namespace Test
             CppCore::byteidxl128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFABULL), (char)0xAB) == 15U &&
             CppCore::byteidxl128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), (char)0xAB) == 16U &&
             CppCore::byteidxl128(_mm_set_epi64x(0xFABFFABFFABFFABFULL, 0xFABFFABFFABFFABFULL), (char)0xAB) == 16U;
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
-         uint8x16_t v = vdupq_n_u8(0xFF);
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         alignas(16) uint8_t v[16];
+         CppCore::bytedup(0xFF, v);
          for (uint32_t i = 0; i < 16; i++)
          {
             v[i] = 0xAB;
-            if (CppCore::byteidxl128(vreinterpretq_u32_u8(v), (char)0xAB) != 15U-i) return false;
+            if (CppCore::byteidxl128(CPPCORE_CHUNK_LOAD128(uint8_t, v), (char)0xAB) != 15U-i) return false;
             v[i] = 0xFF;
          }
          return
-            CppCore::byteidxl128(vdupq_n_u32(0xABABABABU), (char)0xAB) == 0U &&
-            CppCore::byteidxl128(vdupq_n_u32(0xFFFFFFFFU), (char)0xAB) == 16U &&
-            CppCore::byteidxl128(vdupq_n_u32(0xFABFFABFU), (char)0xAB) == 16U;
+            CppCore::byteidxl128(CppCore::bytedup128(0xAB), (char)0xAB) == 0U &&
+            CppCore::byteidxl128(set128(UINT64_MAX, UINT64_MAX), (char)0xAB) == 16U &&
+            CppCore::byteidxl128(set128(0xFABFFABFFABFFABFULL, 0xFABFFABFFABFFABFULL), (char)0xAB) == 16U;
       #else
          return true;
       #endif
@@ -2075,18 +2083,19 @@ namespace CppCore { namespace Test
             CppCore::byteidxr128(_mm_set_epi64x(0xABFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), (char)0xAB) == 15ULL &&
             CppCore::byteidxr128(_mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL), (char)0xAB) == 16ULL &&
             CppCore::byteidxr128(_mm_set_epi64x(0xFABFFABFFABFFABFULL, 0xFABFFABFFABFFABFULL), (char)0xAB) == 16ULL;
-      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
-         uint8x16_t v = vdupq_n_u8(0xFF);
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         alignas(16) uint8_t v[16];
+         CppCore::bytedup(0xFF, v);
          for (uint32_t i = 0; i < 16; i++)
          {
             v[i] = 0xAB;
-            if (CppCore::byteidxr128(vreinterpretq_u32_u8(v), (char)0xAB) != i) return false;
+            if (CppCore::byteidxr128(CPPCORE_CHUNK_LOAD128(uint8_t, v), (char)0xAB) != i) return false;
             v[i] = 0xFF;
          }
          return
-            CppCore::byteidxr128(vdupq_n_u32(0xABABABABU), (char)0xAB) == 0U &&
-            CppCore::byteidxr128(vdupq_n_u32(0xFFFFFFFFU), (char)0xAB) == 16U &&
-            CppCore::byteidxr128(vdupq_n_u32(0xFABFFABFU), (char)0xAB) == 16U;
+            CppCore::byteidxr128(CppCore::bytedup128(0xAB), (char)0xAB) == 0U &&
+            CppCore::byteidxr128(set128(UINT64_MAX, UINT64_MAX), (char)0xAB) == 16U &&
+            CppCore::byteidxr128(set128(0xFABFFABFFABFFABFULL, 0xFABFFABFFABFFABFULL), (char)0xAB) == 16U;
       #else
          return true;
       #endif
