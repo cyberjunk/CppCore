@@ -758,6 +758,14 @@ namespace CppCore { namespace Test
          CppCore::Memory::copybackwards(dst, src, num);
          if (0 != ::memcmp(src, dst, num))
             return false;
+         for (size_t len = 0; len <= num - 3; len++)
+         {
+            ::memcpy(dst, src, num);
+            CppCore::Memory::copybackwards(dst + 3, dst + 1, len);
+            if (::memcmp(dst, src, 3) || ::memcmp(dst + 3, src + 1, len) ||
+                ::memcmp(dst + 3 + len, src + 3 + len, num - 3 - len))
+               return false;
+         }
          return true;
       }
       INLINE static bool streamcopy128()
