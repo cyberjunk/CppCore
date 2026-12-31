@@ -704,7 +704,7 @@ namespace CppCore
             /// <summary>
             /// Alignment used for Memory on the Heap.
             /// </summary>
-            static constexpr size_t ALIGNMENT = MAX(alignof(T), 64);
+            static constexpr size_t ALIGNMENT = CppCore::rupptwo(alignof(T), size_t(64));
 
          protected:
             size_t mSize;
