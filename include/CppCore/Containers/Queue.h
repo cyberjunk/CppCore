@@ -1,6 +1,7 @@
 #pragma once
 
 #include <CppCore/Root.h>
+#include <CppCore/LockGuard.h>
 #include <CppCore/Containers/Util/QuickSort.h>
 #include <CppCore/Containers/Util/BinarySearch.h>
 
@@ -527,37 +528,28 @@ namespace CppCore
          INLINE size_t size() const { return SIZE; }
          INLINE bool pushBack(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::pushBack(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::pushBack(item);
          }
          INLINE bool pushFront(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::pushFront(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::pushFront(item);
          }
          INLINE bool popBack(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::popBack(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::popBack(item);
          }
          INLINE bool popFront(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::popFront(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::popFront(item);
          }
          INLINE void clear()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ST<T, SIZE>::clear();
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
          /// <summary>
          /// BEWARE: You must consider the returned value already outdated/invalid.
@@ -565,10 +557,8 @@ namespace CppCore
          /// </summary>
          INLINE size_t length()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ST<T, SIZE>::length();
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::length();
          }
 
          // TODO: Several function wrapping missing, e.g. sort/find/insertSorted..
@@ -576,26 +566,20 @@ namespace CppCore
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE bool removeOneSorted(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::template removeOneSorted<KEY, COMPARER>(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::template removeOneSorted<KEY, COMPARER>(key, item);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE bool removeOneUnsorted(const KEY& key, T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE>::template removeOneUnsorted<KEY, COMPARER>(key, item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::template removeOneUnsorted<KEY, COMPARER>(key, item);
          }
          template<typename KEY = T, typename COMPARER = Comparer<T, KEY>>
          INLINE size_t removeAll(const KEY& key)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ST<T, SIZE>::template removeAll<KEY, COMPARER>(key);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE>::template removeAll<KEY, COMPARER>(key);
          }
       };
    #endif
