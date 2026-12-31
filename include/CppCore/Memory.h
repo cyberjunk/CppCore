@@ -2888,6 +2888,36 @@ namespace CppCore
             }
          }
       }
+#elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+      /// <summary>
+      /// Swaps memory that's multiple of 128-bit using 128-bit chunks. Requires NEON.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void swap128(uint32x4_t* mem1, uint32x4_t* mem2, const size_t n128)
+      {
+         uint8x16_t t;
+         for (size_t i = 0; i < n128; i++)
+         {
+            t = vld1q_u8((uint8_t*)&mem1[i]);
+            vst1q_u8((uint8_t*)&mem1[i], vld1q_u8((uint8_t*)&mem2[i]));
+            vst1q_u8((uint8_t*)&mem2[i], t);
+         }
+      }
+#elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+      /// <summary>
+      /// Swaps memory that's multiple of 128-bit using 128-bit chunks. Requires WASM SIMD128.
+      /// </summary>
+      template<bool ALIGNED = false>
+      INLINE static void swap128(v128_t* mem1, v128_t* mem2, const size_t n128)
+      {
+         v128_t t;
+         for (size_t i = 0; i < n128; i++)
+         {
+            t = wasm_v128_load(&mem1[i]);
+            wasm_v128_store(&mem1[i], wasm_v128_load(&mem2[i]));
+            wasm_v128_store(&mem2[i], t);
+         }
+      }
 #endif
 
 #if defined(CPPCORE_CPUFEAT_AVX)
@@ -2977,9 +3007,25 @@ namespace CppCore
             swap128<false>((__m128i*)dst, (__m128i*)src, 1);
             dst += 16U; src += 16U;
          }
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         while (dst + 16U <= end)
+         {
+            swap128<false>((uint32x4_t*)dst, (uint32x4_t*)src, 1);
+            dst += 16U; src += 16U;
+         }
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         while (dst + 16U <= end)
+         {
+            swap128<false>((v128_t*)dst, (v128_t*)src, 1);
+            dst += 16U; src += 16U;
+         }
       #endif
       #if defined(CPPCORE_CPU_64BIT)
       #if defined(CPPCORE_CPUFEAT_SSE2)
+         if (dst + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         if (dst + 8U <= end)
+      #elif defined(CPPCORE_CPUFEAT_WASM_SIMD128)
          if (dst + 8U <= end)
       #else
          while (dst + 8U <= end)

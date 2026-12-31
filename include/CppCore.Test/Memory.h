@@ -1094,16 +1094,27 @@ namespace CppCore { namespace Test
       }
       INLINE static bool swap128()
       {
-      #if defined(CPPCORE_CPUFEAT_SSE2)
+      #if defined(CPPCORE_CPUFEAT_SSE2) || defined(CPPCORE_CPUFEAT_ARM_NEON) || defined(CPPCORE_CPUFEAT_WASM_SIMD128)
+         #if defined(CPPCORE_CPUFEAT_SSE2)
+         using V = __m128i;
+         #elif defined(CPPCORE_CPUFEAT_ARM_NEON)
+         using V = uint32x4_t;
+         #else
+         using V = v128_t;
+         #endif
          CPPCORE_ALIGN16 uint8_t a[]  = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };
          CPPCORE_ALIGN16 uint8_t b[]  = { 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xA8, 0xA9, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2, 0xB3, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF };
-         CPPCORE_ALIGN16 uint8_t ar[sizeof(a)]; CppCore::Memory::copy128((__m128i*)ar, (__m128i*)b, 2);
-         CPPCORE_ALIGN16 uint8_t br[sizeof(b)]; CppCore::Memory::copy128((__m128i*)br, (__m128i*)a, 2);
-         CppCore::Memory::swap128((__m128i*)a, (__m128i*)b, 2);
-         return CppCore::Memory::equal128((__m128i*)a, (__m128i*)ar, 2) && CppCore::Memory::equal128((__m128i*)b, (__m128i*)br, 2);
-      #else
-         return true;
+         uint8_t ar[sizeof(a)]; ::memcpy(ar, b, sizeof(a));
+         uint8_t br[sizeof(b)]; ::memcpy(br, a, sizeof(b));
+         CppCore::Memory::swap128<true>((V*)a, (V*)b, 2);
+         if (::memcmp(a, ar, sizeof(a)) || ::memcmp(b, br, sizeof(b))) return false;
+         CppCore::Memory::swap128<false>((V*)(a + 1), (V*)(b + 3), 0);
+         if (::memcmp(a, ar, sizeof(a)) || ::memcmp(b, br, sizeof(b))) return false;
+         CppCore::Memory::swap128<false>((V*)(a + 1), (V*)(b + 3), 1);
+         for (size_t i = 0; i < 16; i++) std::swap(ar[i + 1], br[i + 3]);
+         if (::memcmp(a, ar, sizeof(a)) || ::memcmp(b, br, sizeof(b))) return false;
       #endif
+         return true;
       }
       INLINE static bool swap256()
       {
@@ -1144,7 +1155,14 @@ namespace CppCore { namespace Test
          CppCore::Memory::copy(ar, b, LEN);
          CppCore::Memory::copy(br, a, LEN);
          CppCore::Memory::swap(a, b, LEN);
-         return CppCore::Memory::equal(a, ar, LEN) && CppCore::Memory::equal(b, br, LEN);
+         if (::memcmp(a, ar, LEN) || ::memcmp(b, br, LEN)) return false;
+         for (size_t len = 0; len <= LEN - 3; len++)
+         {
+            CppCore::Memory::swap(a + 1, b + 3, len);
+            for (size_t i = 0; i < len; i++) std::swap(ar[i + 1], br[i + 3]);
+            if (::memcmp(a, ar, LEN) || ::memcmp(b, br, LEN)) return false;
+         }
+         return true;
       }
       INLINE static bool streamswap128()
       {
