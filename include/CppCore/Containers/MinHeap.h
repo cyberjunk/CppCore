@@ -1,6 +1,7 @@
 #pragma once
 
 #include <CppCore/Root.h>
+#include <CppCore/LockGuard.h>
 #include <CppCore/Containers/Util/Comparer.h>
 
 namespace CppCore
@@ -346,32 +347,32 @@ namespace CppCore
       template <typename T, size_t SIZE, typename KEY=T>
       class MT : ST<T, SIZE, KEY>
       {
+      private:
+         MT(const MT&) = delete;
+         MT& operator=(const MT&) = delete;
+
       protected:
          CPPCORE_MUTEX_TYPE mLock;
       public:
-         INLINE MT() : ST<T, SIZE, KEY>() { }
+         INLINE MT() : ST<T, SIZE, KEY>() { CPPCORE_MUTEX_INIT(mLock); }
+         INLINE ~MT() { CPPCORE_MUTEX_DELETE(mLock); }
          INLINE size_t size() { return SIZE; }
          template<typename COMPARER = Comparer<T, T>>
          INLINE bool push(const T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE, KEY>::template push<COMPARER>(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE, KEY>::template push<COMPARER>(item);
          }
          template<typename COMPARER = Comparer<T, T>>
          INLINE bool pop(T& item)
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            bool ret = ST<T, SIZE, KEY>::template pop<COMPARER>(item);
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE, KEY>::template pop<COMPARER>(item);
          }
          INLINE void clear()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
+            LockGuard guard(mLock);
             ST<T, SIZE, KEY>::clear();
-            CPPCORE_MUTEX_UNLOCK(mLock);
          }
          /// <summary>
          /// BEWARE: You must consider the returned value already outdated/invalid.
@@ -379,10 +380,8 @@ namespace CppCore
          /// </summary>
          INLINE size_t length()
          {
-            CPPCORE_MUTEX_LOCK(mLock);
-            size_t ret = ST<T, SIZE, KEY>::length();
-            CPPCORE_MUTEX_UNLOCK(mLock);
-            return ret;
+            LockGuard guard(mLock);
+            return ST<T, SIZE, KEY>::length();
          }
       };
    #endif
