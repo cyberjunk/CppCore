@@ -2320,12 +2320,12 @@ namespace CppCore
       CppCore::addcarry64(lo, al, lo, c);
       CppCore::addcarry64(hi, ah+1, hi, c);
       uint64_t rem = al - hi*b;
-      const bool over = rem > lo;
-      hi -= over;
+      const bool over = lo < rem;
       rem += over ? b : 0ULL;
-      const bool under = rem >= b;
-      q = hi + under;
-      r = rem - (under ? b : 0ULL);
+      hi -= over;
+      const uint64_t reduced = rem - b;
+      r = reduced > rem ? rem : reduced;
+      q = hi + (reduced <= rem);
    }
 
    /// <summary>
