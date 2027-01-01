@@ -3520,10 +3520,6 @@ namespace CppCore
       {
          constexpr uint32_t N64 = sizeof(UINT1) / 8;
          const uint64_t b = *(const uint64_t*)&v;
-         if (b == 0ULL) {
-            CppCore::clear(r);
-            return;
-         }
          if constexpr (sizeof(UINT3) > 8)
             CppCore::clear(r);
          CppCore::udivmod128_64x((const uint64_t*)&u, b, (uint64_t*)&q, *(uint64_t*)&r, N64);
@@ -3533,10 +3529,6 @@ namespace CppCore
       {
          constexpr uint32_t N32 = sizeof(UINT1) / 4;
          const uint32_t b = *(const uint32_t*)&v;
-         if (b == 0U) {
-            CppCore::clear(r);
-            return;
-         }
          if constexpr (sizeof(UINT3) > 4)
             CppCore::clear(r);
          CppCore::udivmod64_32x((const uint32_t*)&u, b, (uint32_t*)&q, *(uint32_t*)&r, N32);
