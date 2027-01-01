@@ -3476,13 +3476,13 @@ namespace CppCore
    /// Division+Modulo for any sized Integers that are multiples of 32-Bit.
    /// Based on Knuth's Algorithm in Hacker's Delight. (q=u/v, r=u%v)
    /// </summary>
-   template<typename UINT1, typename UINT2>
-   INLINE static bool udivmod(UINT1& q, UINT2& r, const UINT1& u, const UINT2& v, UINT1 mem[2])
+   template<typename UINT1, typename UINT2, typename MEM>
+   INLINE static bool udivmod(UINT1& q, UINT2& r, const UINT1& u, const UINT2& v, MEM& mem)
    {
       static_assert(sizeof(UINT1) % 4 == 0);
       static_assert(sizeof(UINT2) % 4 == 0);
       static_assert(sizeof(UINT1) >= sizeof(UINT2));
-      assert(&q != &u && &r != &v);
+      assert(&q != &u);
       CppCore::clear(q);
    #if defined(CPPCORE_CPU_64BIT)
       if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8)
@@ -3507,13 +3507,18 @@ namespace CppCore
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0)
       {
          // using 64-bit chunks
+         assert((void*)&r != (void*)&v);
+         assert((void*)&r != (void*)&u);
+         static_assert(sizeof(MEM) >= sizeof(UINT1) + 8U);
+         static_assert(alignof(MEM) >= alignof(UINT1));
+         static_assert(alignof(MEM) >= alignof(UINT2));
          constexpr uint32_t M = sizeof(UINT1) / 8;
          constexpr uint32_t N = sizeof(UINT2) / 8;
          uint64_t* qp  = (uint64_t*)&q;
          uint64_t* rp  = (uint64_t*)&r;
          uint64_t* up  = (uint64_t*)&u;
          uint64_t* vp  = (uint64_t*)&v;
-         uint64_t* unp = (uint64_t*)mem;
+         uint64_t* unp = (uint64_t*)&mem;
          uint64_t* vno;
          uint64_t* vne;
          uint32_t  n = N;
@@ -3548,7 +3553,7 @@ namespace CppCore
          else {
             vno = vp;
             vne = &vp[n];
-            CppCore::clone(mem[0], u);
+            CppCore::clone(*(UINT1*)&mem, u);
             unp[M] = 0U;
          }
          const auto VNN1 = vno[n-1];
@@ -3603,19 +3608,24 @@ namespace CppCore
             qp[j] = ql;
          }
          if (S) { CppCore::shr64x(unp, rp, n, S); }
-         else   { CppCore::clone(r, *(UINT2*)&mem[0]); }
+         else   { CppCore::clone(r, *(UINT2*)&mem); }
       }
    #endif
       else
       {
          // using 32-bit chunks
+         assert((void*)&r != (void*)&v);
+         assert((void*)&r != (void*)&u);
+         static_assert(sizeof(MEM) >= sizeof(UINT1) + 4U);
+         static_assert(alignof(MEM) >= alignof(UINT1));
+         static_assert(alignof(MEM) >= alignof(UINT2));
          constexpr uint32_t M = sizeof(UINT1) / 4;
          constexpr uint32_t N = sizeof(UINT2) / 4;
          uint32_t* qp  = (uint32_t*)&q;
          uint32_t* rp  = (uint32_t*)&r;
          uint32_t* up  = (uint32_t*)&u;
          uint32_t* vp  = (uint32_t*)&v;
-         uint32_t* unp = (uint32_t*)mem;
+         uint32_t* unp = (uint32_t*)&mem;
          uint32_t* vno;
          uint32_t* vne;
          uint32_t  n = N;
@@ -3650,7 +3660,7 @@ namespace CppCore
          else {
             vno = vp;
             vne = &vp[n];
-            CppCore::clone(mem[0], u);
+            CppCore::clone(*(UINT1*)&mem, u);
             unp[M] = 0U;
          }
          const auto VNN1 = vno[n-1];
@@ -3703,7 +3713,7 @@ namespace CppCore
             qp[j] = ql;
          }
          if (S) { CppCore::shr32x(unp, rp, n, S); }
-         else   { CppCore::clone(r, *(UINT2*)&mem[0]); }
+         else   { CppCore::clone(r, *(UINT2*)&mem); }
       }
       return true;
    }
@@ -3714,7 +3724,11 @@ namespace CppCore
    template<typename UINT1, typename UINT2>
    INLINE static bool udivmod(UINT1& q, UINT2& r, const UINT1& u, const UINT2& v)
    {
-      CPPCORE_ALIGN_OPTIM(UINT1) mem[2];
+      struct alignas(MAX(alignof(size_t), MAX(alignof(UINT1), alignof(UINT2)))) MEM {
+         Padded<UINT1> x;
+         size_t p;
+      };
+      MEM mem;
       return CppCore::udivmod(q, r, u, v, mem);
    }
 
