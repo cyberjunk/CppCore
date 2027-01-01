@@ -3473,20 +3473,54 @@ namespace CppCore
    #pragma warning(default:6255 6385)
 
    /// <summary>
-   /// Division+Modulo for any sized Integers that are multiples of 32-Bit.
+   /// Division+Modulo for any sized unsigned integers.
    /// Based on Knuth's Algorithm in Hacker's Delight. (q=u/v, r=u%v)
    /// </summary>
    template<typename UINT1, typename UINT2, typename UINT3, typename MEM>
    INLINE static bool udivmod(UINT1& q, UINT3& r, const UINT1& u, const UINT2& v, MEM& mem)
    {
-      static_assert(sizeof(UINT1) % 4 == 0);
-      static_assert(sizeof(UINT2) % 4 == 0);
-      static_assert(sizeof(UINT3) % 4 == 0);
-      static_assert(sizeof(UINT1) >= sizeof(UINT2));
+      static_assert(sizeof(UINT1) != 0 && sizeof(UINT2) != 0 && sizeof(UINT3) != 0 && sizeof(MEM) != 0);
       assert(&q != &u);
       CppCore::clear(q);
+      if constexpr (sizeof(UINT3) < sizeof(size_t))
+      {
+         size_t tr;
+         if (!CppCore::udivmod(q, tr, u, v, mem))
+            return false;
+         CppCore::clone(r, *(UINT3*)&tr);
+      }
+      else if constexpr (sizeof(UINT1) < sizeof(size_t))
+      {
+         size_t tq;
+         if (!CppCore::udivmod(tq, r, (size_t)u, v, mem))
+            return false;
+         CppCore::clone(q, *(UINT1*)&tq);
+      }
+      else if constexpr (sizeof(UINT2) < sizeof(size_t))
+      {
+         return CppCore::udivmod(q, r, u, (size_t)v, mem);
+      }
+      else if constexpr (sizeof(UINT3) % sizeof(size_t) != 0)
+      {
+         Padded<UINT3> tr;
+         if (!CppCore::udivmod(q, tr, u, v, mem))
+            return false;
+         CppCore::clone(r, tr.v);
+      }
+      else if constexpr (sizeof(UINT1) % sizeof(size_t) != 0)
+      {
+         Padded<UINT1> tu(u), tq;
+         if (!CppCore::udivmod(tq, r, tu, v, mem))
+            return false;
+         CppCore::clone(q, tq.v);
+      }
+      else if constexpr (sizeof(UINT2) % sizeof(size_t) != 0)
+      {
+         Padded<UINT2> tv(v);
+         return CppCore::udivmod(q, r, u, tv, mem);
+      }
    #if defined(CPPCORE_CPU_64BIT)
-      if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8 && sizeof(UINT3) % 8 == 0)
+      else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8 && sizeof(UINT3) % 8 == 0)
       {
          constexpr uint32_t N64 = sizeof(UINT1) / 8;
          const uint64_t b = *(const uint64_t*)&v;
@@ -3496,9 +3530,8 @@ namespace CppCore
             CppCore::clear(r);
          CppCore::udivmod128_64x((const uint64_t*)&u, b, (uint64_t*)&q, *(uint64_t*)&r, N64);
       }
-      else
    #endif
-      if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
+      else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
       {
          constexpr uint32_t N32 = sizeof(UINT1) / 4;
          const uint32_t b = *(const uint32_t*)&v;
