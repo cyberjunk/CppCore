@@ -864,12 +864,20 @@ namespace CppCore { namespace Test { namespace Math
          CppCore::umod(r64, u64, v64);
          if (r64[0] || r64[1]) return false;
       #endif
-         // Equal high limbs saturate the quotient estimate. Test both carry outcomes.
          constexpr size_t H = (SIZE_MAX >> 1) + 1;
          struct Dividend { size_t lo, mid, hi; };
          struct Divisor { size_t lo, hi; };
-         const Divisor v = { SIZE_MAX, H };
          Divisor r;
+         // Skip the only digit even with the high bit set, but keep tied high limbs.
+         CppCore::umod(r, Divisor{ SIZE_MAX, H }, Divisor{ 3, H+1 });
+         if (r.lo != SIZE_MAX || r.hi != H) return false;
+         CppCore::umod(r, Divisor{ 4, 2 }, Divisor{ 3, 2 });
+         if (r.lo != 1 || r.hi) return false;
+         CppCore::umod(r, Divisor{ SIZE_MAX, 1 }, Divisor{ 3, 2 });
+         if (r.lo != SIZE_MAX || r.hi != 1) return false;
+
+         // Equal high limbs saturate the quotient estimate. Test both carry outcomes.
+         const Divisor v = { SIZE_MAX, H };
          CppCore::umod(r, Dividend{ 0, H, H }, v);
          if (r.lo != SIZE_MAX || r.hi != 1)
             return false;
