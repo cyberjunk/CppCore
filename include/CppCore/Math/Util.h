@@ -3855,18 +3855,20 @@ namespace CppCore
    #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8 && sizeof(UINT3) % 8 == 0)
       {
+         constexpr uint32_t N64 = sizeof(UINT1) / 8;
+         const uint64_t b = *(const uint64_t*)&v;
          if constexpr (sizeof(UINT3) > 8)
             CppCore::clear(r);
-         constexpr uint32_t N64 = sizeof(UINT1) / 8;
-         *(uint64_t*)&r = CppCore::umod128_64x((const uint64_t*)&u, *(const uint64_t*)&v, N64);
+         *(uint64_t*)&r = CppCore::umod128_64x((const uint64_t*)&u, b, N64);
       }
    #endif
       else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
       {
+         constexpr uint32_t N32 = sizeof(UINT1) / 4;
+         const uint32_t b = *(const uint32_t*)&v;
          if constexpr (sizeof(UINT3) > 4)
             CppCore::clear(r);
-         constexpr uint32_t N32 = sizeof(UINT1) / 4;
-         *(uint32_t*)&r = CppCore::umod64_32x((const uint32_t*)&u, *(const uint32_t*)&v, N32);
+         *(uint32_t*)&r = CppCore::umod64_32x((const uint32_t*)&u, b, N32);
       }
    #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0 && sizeof(UINT3) % 8 == 0)
