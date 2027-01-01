@@ -3473,206 +3473,311 @@ namespace CppCore
    #pragma warning(default:6255 6385)
 
    /// <summary>
-   /// Division+Modulo for any sized Integers that are multiples of 32-Bit.
+   /// Division+Modulo for any sized unsigned integers.
    /// Based on Knuth's Algorithm in Hacker's Delight. (q=u/v, r=u%v)
    /// </summary>
-   template<typename UINT1, typename UINT2>
-   INLINE static bool udivmod(UINT1& q, UINT2& r, const UINT1& u, const UINT2& v, UINT1 mem[2])
+   template<typename UINT1, typename UINT2, typename UINT3, typename MEM>
+   INLINE static void udivmod(UINT1& q, UINT3& r, const UINT1& u, const UINT2& v, MEM& mem)
    {
-      static_assert(sizeof(UINT1) % 4 == 0);
-      static_assert(sizeof(UINT2) % 4 == 0);
-      static_assert(sizeof(UINT1) >= sizeof(UINT2));
-      assert(&q != &u && &r != &v);
+      static_assert(sizeof(UINT1) != 0 && sizeof(UINT2) != 0 && sizeof(UINT3) != 0 && sizeof(MEM) != 0);
+      assert(&q != &u);
       CppCore::clear(q);
+      if constexpr (sizeof(UINT3) < sizeof(size_t))
+      {
+         size_t tr;
+         CppCore::udivmod(q, tr, u, v, mem);
+         CppCore::clone(r, *(UINT3*)&tr);
+      }
+      else if constexpr (sizeof(UINT1) < sizeof(size_t))
+      {
+         size_t tq;
+         CppCore::udivmod(tq, r, (size_t)u, v, mem);
+         CppCore::clone(q, *(UINT1*)&tq);
+      }
+      else if constexpr (sizeof(UINT2) < sizeof(size_t))
+      {
+         CppCore::udivmod(q, r, u, (size_t)v, mem);
+      }
+      else if constexpr (sizeof(UINT3) % sizeof(size_t) != 0)
+      {
+         Padded<UINT3> tr;
+         CppCore::udivmod(q, tr, u, v, mem);
+         CppCore::clone(r, tr.v);
+      }
+      else if constexpr (sizeof(UINT1) % sizeof(size_t) != 0)
+      {
+         Padded<UINT1> tu(u), tq;
+         CppCore::udivmod(tq, r, tu, v, mem);
+         CppCore::clone(q, tq.v);
+      }
+      else if constexpr (sizeof(UINT2) % sizeof(size_t) != 0)
+      {
+         Padded<UINT2> tv(v);
+         CppCore::udivmod(q, r, u, tv, mem);
+      }
    #if defined(CPPCORE_CPU_64BIT)
-      if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0)
+      else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8 && sizeof(UINT3) % 8 == 0)
+      {
+         constexpr uint32_t N64 = sizeof(UINT1) / 8;
+         const uint64_t b = *(const uint64_t*)&v;
+         uint64_t k;
+         CppCore::udivmod128_64x((const uint64_t*)&u, b, (uint64_t*)&q, k, N64);
+         if constexpr (sizeof(UINT3) > 8)
+            CppCore::clear(r);
+         *(uint64_t*)&r = k;
+      }
+   #endif
+      else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
+      {
+         constexpr uint32_t N32 = sizeof(UINT1) / 4;
+         const uint32_t b = *(const uint32_t*)&v;
+         uint32_t k;
+         CppCore::udivmod64_32x((const uint32_t*)&u, b, (uint32_t*)&q, k, N32);
+         if constexpr (sizeof(UINT3) > 4)
+            CppCore::clear(r);
+         *(uint32_t*)&r = k;
+      }
+   #if defined(CPPCORE_CPU_64BIT)
+      else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0 && sizeof(UINT3) % 8 == 0)
       {
          // using 64-bit chunks
+         assert((void*)&r != (void*)&v);
+         assert((void*)&r != (void*)&u);
+         static_assert(sizeof(UINT3) >= MIN(sizeof(UINT1), sizeof(UINT2)));
+         static_assert(sizeof(MEM) >= sizeof(UINT1) + 8U);
+         static_assert(alignof(MEM) >= alignof(UINT1));
+         static_assert(alignof(MEM) >= alignof(UINT2));
+         static_assert(alignof(MEM) >= alignof(UINT3));
          constexpr uint32_t M = sizeof(UINT1) / 8;
          constexpr uint32_t N = sizeof(UINT2) / 8;
          uint64_t* qp  = (uint64_t*)&q;
          uint64_t* rp  = (uint64_t*)&r;
          uint64_t* up  = (uint64_t*)&u;
          uint64_t* vp  = (uint64_t*)&v;
-         uint64_t* unp = (uint64_t*)mem;
-         uint64_t* vn;
+         uint64_t* unp = (uint64_t*)&mem;
+         uint64_t* vno;
+         uint64_t* vne;
          uint32_t  n = N;
+         uint32_t  m = M;
+         CppCore::clear(r);
          while (n != 0U && vp[n-1] == 0U)
             n--;
          if (n == 0U)
-            return false;
+            return;
+         while (m != 0U && up[m-1] == 0U)
+            m--;
+         if (n > m) {
+            if constexpr (sizeof(UINT3) <= sizeof(UINT1))
+               CppCore::clone(r, *(UINT3*)&u);
+            else CppCore::clone(*(UINT1*)&r, u);
+            return;
+         }
          if (n == 1U) {
             uint64_t k;
-            CppCore::clear(r);
-            CppCore::udivmod128_64x(up, vp[0], qp, k, M);
+            CppCore::udivmod128_64x(up, vp[0], qp, k, m);
             rp[0] = k;
-            return true;
+            return;
          }
+         const uint32_t skip = (up[m-1] < vp[n-1]);
          const auto S((uint8_t)CppCore::lzcnt(vp[n-1]));
          if (S) {
-            CppCore::clear(r);
             CppCore::shl64x(vp, rp, n, S);
-            vn = rp;
-            unp[M] = up[M-1] >> (64U-S);
-            CppCore::shl64x(up, unp, M, S);
+            vno = rp;
+            vne = &rp[n];
+            unp[m] = up[m-1] >> (64U-S);
+            CppCore::shl64x(up, unp, m, S);
          }
          else {
-            vn = vp;
-            CppCore::clone(mem[0], u);
+            vno = vp;
+            vne = &vp[n];
+            CppCore::clone(*(UINT1*)&mem, u);
             unp[M] = 0U;
          }
-         const auto VNN1 = vn[n-1];
-         const auto VNN2 = vn[n-2];
-         for (uint32_t j = M-n; j != UINT32_MAX; j--)
+         const auto VNN1 = vno[n-1];
+         const auto VNN2 = vno[n-2];
+         for (uint32_t j = m-n-skip; j != UINT32_MAX; j--)
          {
-            auto* unpj = &unp[j];
+            auto* unpjo = &unp[j];
+            auto* unpj = unpjo;
+            auto* vn = vno;
             const auto UNJN  = unpj[n];
             const auto UNJN2 = unpj[n-2];
-            uint64_t kl, kh, ql, qh, pl, ph;
+            uint64_t k, kl, kh, ql, pl, ph;
             uint64_t rhat;
-            uint8_t  c;
-            if (VNN1 <= UNJN) {
-               CppCore::udivmod128_64(0ULL, UNJN,  VNN1, qh, rhat);
-               CppCore::udivmod128_64(rhat, unpj[n-1], VNN1, ql, rhat);
+            uint8_t  c = 0;
+            assert(UNJN <= VNN1);
+            if (UNJN == VNN1) {
+               ql = UINT64_MAX;
+               CppCore::addcarry64(unpj[n-1], VNN1, rhat, c);
             }
             else {
-               qh = 0ULL;
                CppCore::udivmod128_64(UNJN, unpj[n-1], VNN1, ql, rhat);
             }
-            do {
-               if (qh == 0ULL) {
-                  CppCore::umul128(ql, VNN2, kl, kh);
-                  if (((kh > rhat) | ((kh == rhat) & (kl > UNJN2))) == 0)
-                     break;
-               }
+            while (c == 0) {
+               CppCore::umul128(ql, VNN2, kl, kh);
+               CppCore::subborrow64(UNJN2, kl, kl, c);
+               CppCore::subborrow64(rhat, kh, kh, c);
+               if (c == 0)
+                  break;
                c = 0;
-               CppCore::usub128(ql, qh, 1ULL, 0ULL, ql, qh);
+               ql--;
                CppCore::addcarry64(rhat, VNN1, rhat, c);
-            } while (c == 0);
-            CppCore::umul128(ql, *vn, kl, ph);
-            CppCore::usub128(*unpj, 0ULL, kl, 0ULL, *unpj, kh);
-            CppCore::usub128(ph, 0ULL, kh, 0ULL-(kh>>63), kl, kh);
-            for (uint32_t i = 1; i < n; i++) {
-               CppCore::umul128(ql, vn[i], pl, ph);
-               CppCore::uadd128(kl, kh, pl, 0ULL, kl, kh);
-               CppCore::usub128(unpj[i], 0ULL, kl, kh, unpj[i], kh);
-               CppCore::usub128(ph, 0ULL, kh, 0ULL-(kh>>63), kl, kh);
             }
-            CppCore::usub128(unpj[n], 0ULL, kl, kh, kl, kh);
-            if (kh >> 63) {
-               qp[j] = ql - 1ULL;
+            k = 0ULL;
+            CPPCORE_UNROLL_IF(N >= 16, 4,
+               do {
+                  CppCore::umul128(ql, *vn, pl, ph);
+                  c = 0;
+                  CppCore::addcarry64(pl, k, pl, c);
+                  CppCore::addcarry64(ph, 0ULL, ph, c);
+                  c = 0;
+                  CppCore::subborrow64(*unpj, pl, *unpj, c);
+                  CppCore::addcarry64(ph, 0ULL, k, c);
+                  vn++; unpj++;
+               } while (vn < vne);
+            )
+            if (UNJN < k) {
+               ql--;
                c = 0;
-               CppCore::addcarry64x(unpj, vn, unpj, n, c);
-               CppCore::addcarry64(kl, 0ULL, unpj[n], c);
+               CppCore::addcarry64x(unpjo, vno, unpjo, n, c);
             }
-            else {
-               qp[j] = ql;
-               unpj[n] = kl;
-            }
+            *unpj = 0ULL;
+            qp[j] = ql;
          }
          if (S) { CppCore::shr64x(unp, rp, n, S); }
-         else   { CppCore::clone(r, *(UINT2*)&mem[0]); }
+         else {
+            if constexpr (sizeof(UINT3) <= sizeof(UINT1))
+               CppCore::clone(r, *(UINT3*)&mem);
+            else CppCore::clone(*(UINT1*)&r, *(UINT1*)&mem);
+         }
       }
-      else
    #endif
+      else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) % 4 == 0 && sizeof(UINT3) % 4 == 0)
       {
          // using 32-bit chunks
+         assert((void*)&r != (void*)&v);
+         assert((void*)&r != (void*)&u);
+         static_assert(sizeof(UINT3) >= MIN(sizeof(UINT1), sizeof(UINT2)));
+         static_assert(sizeof(MEM) >= sizeof(UINT1) + 4U);
+         static_assert(alignof(MEM) >= alignof(UINT1));
+         static_assert(alignof(MEM) >= alignof(UINT2));
+         static_assert(alignof(MEM) >= alignof(UINT3));
          constexpr uint32_t M = sizeof(UINT1) / 4;
          constexpr uint32_t N = sizeof(UINT2) / 4;
          uint32_t* qp  = (uint32_t*)&q;
          uint32_t* rp  = (uint32_t*)&r;
          uint32_t* up  = (uint32_t*)&u;
          uint32_t* vp  = (uint32_t*)&v;
-         uint32_t* unp = (uint32_t*)mem;
-         uint32_t* vn;
+         uint32_t* unp = (uint32_t*)&mem;
+         uint32_t* vno;
+         uint32_t* vne;
          uint32_t  n = N;
+         uint32_t  m = M;
+         CppCore::clear(r);
          while (n != 0U && vp[n-1] == 0U)
             n--;
          if (n == 0U)
-            return false;
+            return;
+         while (m != 0U && up[m-1] == 0U)
+            m--;
+         if (n > m) {
+            if constexpr (sizeof(UINT3) <= sizeof(UINT1))
+               CppCore::clone(r, *(UINT3*)&u);
+            else CppCore::clone(*(UINT1*)&r, u);
+            return;
+         }
          if (n == 1U) {
             uint32_t k;
-            CppCore::clear(r);
-            CppCore::udivmod64_32x(up, vp[0], qp, k, M);
+            CppCore::udivmod64_32x(up, vp[0], qp, k, m);
             rp[0] = k;
-            return true;
+            return;
          }
+         const uint32_t skip = (up[m-1] < vp[n-1]);
          const auto S((uint8_t)CppCore::lzcnt(vp[n-1]));
          if (S) {
-            CppCore::clear(r);
             CppCore::shl32x(vp, rp, n, S);
-            vn = rp;
-            unp[M] = up[M-1] >> (32U-S);
-            CppCore::shl32x(up, unp, M, S);
+            vno = rp;
+            vne = &rp[n];
+            unp[m] = up[m-1] >> (32U-S);
+            CppCore::shl32x(up, unp, m, S);
          }
          else {
-            vn = vp;
-            CppCore::clone(mem[0], u);
+            vno = vp;
+            vne = &vp[n];
+            CppCore::clone(*(UINT1*)&mem, u);
             unp[M] = 0U;
          }
-         const auto VNN1 = vn[n-1];
-         const auto VNN2 = vn[n-2];
-         for (uint32_t j = M-n; j != UINT32_MAX; j--)
+         const auto VNN1 = vno[n-1];
+         const auto VNN2 = vno[n-2];
+         for (uint32_t j = m-n-skip; j != UINT32_MAX; j--)
          {
-            auto* unpj = &unp[j];
+            auto* unpjo = &unp[j];
+            auto* unpj = unpjo;
+            auto* vn = vno;
             const auto UNJN  = unpj[n];
             const auto UNJN2 = unpj[n-2];
-            uint32_t kl, kh, ql, qh, pl, ph;
+            uint32_t k, kl, kh, ql, pl, ph;
             uint32_t rhat;
-            uint8_t  c;
-            if (VNN1 <= UNJN) {
-               CppCore::udivmod64_32(0U,   UNJN,  VNN1, qh, rhat);
-               CppCore::udivmod64_32(rhat, unpj[n-1], VNN1, ql, rhat);
+            uint8_t  c = 0;
+            assert(UNJN <= VNN1);
+            if (UNJN == VNN1) {
+               ql = UINT32_MAX;
+               CppCore::addcarry32(unpj[n-1], VNN1, rhat, c);
             }
             else {
-               qh = 0U;
                CppCore::udivmod64_32(UNJN, unpj[n-1], VNN1, ql, rhat);
             }
-            do {
-               if (qh == 0U) {
-                  CppCore::umul64(ql, VNN2, kl, kh);
-                  if (((kh > rhat) | ((kh == rhat) & (kl > UNJN2))) == 0)
-                     break;
-               }
+            while (c == 0) {
+               CppCore::umul64(ql, VNN2, kl, kh);
+               CppCore::subborrow32(UNJN2, kl, kl, c);
+               CppCore::subborrow32(rhat, kh, kh, c);
+               if (c == 0)
+                  break;
                c = 0;
-               CppCore::usub64(ql, qh, 1U, 0U, ql, qh);
+               ql--;
                CppCore::addcarry32(rhat, VNN1, rhat, c);
-            } while (c == 0);
-            CppCore::umul64(ql, *vn, kl, ph);
-            CppCore::usub64(*unpj, 0U, kl, 0U, *unpj, kh);
-            CppCore::usub64(ph, 0U, kh, 0U-(kh>>31), kl, kh);
-            for (uint32_t i = 1; i < n; i++) {
-               CppCore::umul64(ql, vn[i], pl, ph);
-               CppCore::uadd64(kl, kh, pl, 0U, kl, kh);
-               CppCore::usub64(unpj[i], 0U, kl, kh, unpj[i], kh);
-               CppCore::usub64(ph, 0U, kh, 0U-(kh>>31), kl, kh);
             }
-            CppCore::usub64(unpj[n], 0U, kl, kh, kl, kh);
-            if (kh >> 31) {
-               qp[j] = ql - 1U;
+            k = 0U;
+            do {
+               CppCore::umul64(ql, *vn, pl, ph);
                c = 0;
-               CppCore::addcarry32x(unpj, vn, unpj, n, c);
-               CppCore::addcarry32(kl, 0U, unpj[n], c);
+               CppCore::addcarry32(pl, k, pl, c);
+               CppCore::addcarry32(ph, 0U, ph, c);
+               c = 0;
+               CppCore::subborrow32(*unpj, pl, *unpj, c);
+               CppCore::addcarry32(ph, 0U, k, c);
+               vn++; unpj++;
+            } while (vn < vne);
+            if (UNJN < k) {
+               ql--;
+               c = 0;
+               CppCore::addcarry32x(unpjo, vno, unpjo, n, c);
             }
-            else {
-               qp[j] = ql;
-               unpj[n] = kl;
-            }
+            *unpj = 0U;
+            qp[j] = ql;
          }
          if (S) { CppCore::shr32x(unp, rp, n, S); }
-         else   { CppCore::clone(r, *(UINT2*)&mem[0]); }
+         else {
+            if constexpr (sizeof(UINT3) <= sizeof(UINT1))
+               CppCore::clone(r, *(UINT3*)&mem);
+            else CppCore::clone(*(UINT1*)&r, *(UINT1*)&mem);
+         }
       }
-      return true;
+      else assert(false);
    }
 
    /// <summary>
    /// Like other variant but using temporary stack memory
    /// </summary>
-   template<typename UINT1, typename UINT2>
-   INLINE static bool udivmod(UINT1& q, UINT2& r, const UINT1& u, const UINT2& v)
+   template<typename UINT1, typename UINT2, typename UINT3>
+   INLINE static void udivmod(UINT1& q, UINT3& r, const UINT1& u, const UINT2& v)
    {
-      CPPCORE_ALIGN_OPTIM(UINT1) mem[2];
-      return CppCore::udivmod(q, r, u, v, mem);
+      struct alignas(MAX(alignof(size_t), MAX(alignof(UINT1), MAX(alignof(UINT2), alignof(UINT3))))) MEM {
+         Padded<UINT1> x;
+         size_t p;
+      };
+      MEM mem;
+      CppCore::udivmod(q, r, u, v, mem);
    }
 
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3754,18 +3859,22 @@ namespace CppCore
    #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8 && sizeof(UINT3) % 8 == 0)
       {
+         constexpr uint32_t N64 = sizeof(UINT1) / 8;
+         const uint64_t b = *(const uint64_t*)&v;
+         const uint64_t k = CppCore::umod128_64x((const uint64_t*)&u, b, N64);
          if constexpr (sizeof(UINT3) > 8)
             CppCore::clear(r);
-         constexpr uint32_t N64 = sizeof(UINT1) / 8;
-         *(uint64_t*)&r = CppCore::umod128_64x((const uint64_t*)&u, *(const uint64_t*)&v, N64);
+         *(uint64_t*)&r = k;
       }
    #endif
       else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
       {
+         constexpr uint32_t N32 = sizeof(UINT1) / 4;
+         const uint32_t b = *(const uint32_t*)&v;
+         const uint32_t k = CppCore::umod64_32x((const uint32_t*)&u, b, N32);
          if constexpr (sizeof(UINT3) > 4)
             CppCore::clear(r);
-         constexpr uint32_t N32 = sizeof(UINT1) / 4;
-         *(uint32_t*)&r = CppCore::umod64_32x((uint32_t*)&u, v, N32);
+         *(uint32_t*)&r = k;
       }
    #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0 && sizeof(UINT3) % 8 == 0)

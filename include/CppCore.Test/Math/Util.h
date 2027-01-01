@@ -859,7 +859,7 @@ namespace CppCore { namespace Test { namespace Math
          const uint64_t u64[2] = { UINT64_MAX, UINT64_MAX };
          const uint64_t v64[2] = { 1, 1 };
          uint64_t q64[2], r64[2];
-         if (!CppCore::udivmod(q64, r64, u64, v64)) return false;
+         CppCore::udivmod(q64, r64, u64, v64);
          if (q64[0] != UINT64_MAX || q64[1] || r64[0] || r64[1]) return false;
          CppCore::umod(r64, u64, v64);
          if (r64[0] || r64[1]) return false;
@@ -1310,11 +1310,13 @@ namespace CppCore { namespace Test { namespace Math
 
          u64.u[0] = 0xFFFFFFFF; u64.u[1] = 0x00000000; v64.v[0] = 0xFFFFFFFF; v64.v[1] = 0x00000000;
          q64.u[0] = 0x00000000; q64.u[1] = 0x00000000; r64.v[0] = 0x00000000; r64.v[1] = 0x00000000;
-         if (!CppCore::udivmod(q64, r64, u64, v64) || q64.u[0] != 0x00000001 || q64.u[1] != 0x00000000 || r64.v[0] != 0x00000000 || r64.v[1] != 0x00000000) return false;
+         CppCore::udivmod(q64, r64, u64, v64);
+         if (q64.u[0] != 0x00000001 || q64.u[1] != 0x00000000 || r64.v[0] != 0x00000000 || r64.v[1] != 0x00000000) return false;
 
          u64.u[0] = 0xF2EA8105; u64.u[1] = 0xA8F307C1; v64.v[0] = 0x8BF62367; v64.v[1] = 0x82CE7A02;
          q64.u[0] = 0x00000000; q64.u[1] = 0x00000000; r64.v[0] = 0x00000000; r64.v[1] = 0x00000000;
-         if (!CppCore::udivmod(q64, r64, u64, v64) || q64.u[0] != 0x00000001 || q64.u[1] != 0x00000000 || r64.v[0] != 0x66F45D9E || r64.v[1] != 0x26248DBF) return false;
+         CppCore::udivmod(q64, r64, u64, v64);
+         if (q64.u[0] != 0x00000001 || q64.u[1] != 0x00000000 || r64.v[0] != 0x66F45D9E || r64.v[1] != 0x26248DBF) return false;
 
          CppCore::Random::Default32 rnd;
 
@@ -1329,8 +1331,7 @@ namespace CppCore { namespace Test { namespace Math
             while (v64.v[0] == 0) v64.v[0] = rnd.next();
             v64.v[1] = rnd.next();
 
-            if (!CppCore::udivmod(q64, r64, u64, v64))
-               return false;
+            CppCore::udivmod(q64, r64, u64, v64);
 
             const uint64_t tq = *(uint64_t*)&u64 / *(uint64_t*)&v64;
             const uint64_t tr = *(uint64_t*)&u64 % *(uint64_t*)&v64;
@@ -1358,7 +1359,6 @@ namespace CppCore { namespace Test { namespace Math
          UINT1     u, q1, q2;
          UINT2     v, r1, r2;
          UINT1     mem[2];
-         bool      ret1, ret2;
          uint16_t  un[N16UINT1+1];
          uint16_t  vn[N16UINT2];
          uint32_t* up = (uint32_t*)&u;
@@ -1375,14 +1375,13 @@ namespace CppCore { namespace Test { namespace Math
             // the reference implementation
             ::memset(&q1, 0, sizeof(q1));
             ::memset(&r1, 0, sizeof(r1));
-            ret1 = CppCore::udivmod((uint16_t*)&q1, (uint16_t*)&r1, (uint16_t*)&u, (uint16_t*)&v, N16UINT1, N16UINT2, vn, N16UINT2, un, N16UINT1+1);
+            if (!CppCore::udivmod((uint16_t*)&q1, (uint16_t*)&r1, (uint16_t*)&u, (uint16_t*)&v, N16UINT1, N16UINT2, vn, N16UINT2, un, N16UINT1+1))
+               return false;
 
             // the optimized one
-            ret2 = CppCore::udivmod<UINT1, UINT2>(q2, r2, u, v, mem);
+            CppCore::udivmod<UINT1, UINT2>(q2, r2, u, v, mem);
 
             // compare
-            if (ret1 != ret2)
-               return false;
             if (::memcmp(&q1, &q2, sizeof(UINT1)) != 0)
                return false;
             if (::memcmp(&r1, &r2, sizeof(UINT2)) != 0)
