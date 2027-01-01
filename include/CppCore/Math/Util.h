@@ -3520,18 +3520,22 @@ namespace CppCore
       {
          constexpr uint32_t N64 = sizeof(UINT1) / 8;
          const uint64_t b = *(const uint64_t*)&v;
+         uint64_t k;
+         CppCore::udivmod128_64x((const uint64_t*)&u, b, (uint64_t*)&q, k, N64);
          if constexpr (sizeof(UINT3) > 8)
             CppCore::clear(r);
-         CppCore::udivmod128_64x((const uint64_t*)&u, b, (uint64_t*)&q, *(uint64_t*)&r, N64);
+         *(uint64_t*)&r = k;
       }
    #endif
       else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
       {
          constexpr uint32_t N32 = sizeof(UINT1) / 4;
          const uint32_t b = *(const uint32_t*)&v;
+         uint32_t k;
+         CppCore::udivmod64_32x((const uint32_t*)&u, b, (uint32_t*)&q, k, N32);
          if constexpr (sizeof(UINT3) > 4)
             CppCore::clear(r);
-         CppCore::udivmod64_32x((const uint32_t*)&u, b, (uint32_t*)&q, *(uint32_t*)&r, N32);
+         *(uint32_t*)&r = k;
       }
    #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0 && sizeof(UINT3) % 8 == 0)
@@ -3857,18 +3861,20 @@ namespace CppCore
       {
          constexpr uint32_t N64 = sizeof(UINT1) / 8;
          const uint64_t b = *(const uint64_t*)&v;
+         const uint64_t k = CppCore::umod128_64x((const uint64_t*)&u, b, N64);
          if constexpr (sizeof(UINT3) > 8)
             CppCore::clear(r);
-         *(uint64_t*)&r = CppCore::umod128_64x((const uint64_t*)&u, b, N64);
+         *(uint64_t*)&r = k;
       }
    #endif
       else if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4 && sizeof(UINT3) % 4 == 0)
       {
          constexpr uint32_t N32 = sizeof(UINT1) / 4;
          const uint32_t b = *(const uint32_t*)&v;
+         const uint32_t k = CppCore::umod64_32x((const uint32_t*)&u, b, N32);
          if constexpr (sizeof(UINT3) > 4)
             CppCore::clear(r);
-         *(uint32_t*)&r = CppCore::umod64_32x((const uint32_t*)&u, b, N32);
+         *(uint32_t*)&r = k;
       }
    #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0 && sizeof(UINT3) % 8 == 0)
