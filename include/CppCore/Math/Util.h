@@ -3502,8 +3502,12 @@ namespace CppCore
             n--;
          if (n == 0U)
             return false;
-         while (m > n && up[m-1] == 0U)
+         while (m != 0U && up[m-1] == 0U)
             m--;
+         if (n > m) {
+            CppCore::clone(r, *(UINT2*)&u);
+            return true;
+         }
          if (n == 1U) {
             uint64_t k;
             CppCore::clear(r);
@@ -3594,8 +3598,12 @@ namespace CppCore
             n--;
          if (n == 0U)
             return false;
-         while (m > n && up[m-1] == 0U)
+         while (m != 0U && up[m-1] == 0U)
             m--;
+         if (n > m) {
+            CppCore::clone(r, *(UINT2*)&u);
+            return true;
+         }
          if (n == 1U) {
             uint32_t k;
             CppCore::clear(r);
