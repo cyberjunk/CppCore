@@ -3575,8 +3575,8 @@ namespace CppCore
                   vn++; unpj++;
                } while (vn < vne);
             )
-            CppCore::usub128(*unpj, 0ULL, k, 0ULL, kl, kh);
-            if (kh >> 63) {
+            kl = UNJN - k;
+            if (UNJN < k) {
                qp[j] = ql - 1ULL;
                c = 0;
                CppCore::addcarry64x(unpjo, vno, unpjo, n, c);
@@ -3679,8 +3679,8 @@ namespace CppCore
                CppCore::addcarry32(ph, 0U, k, c);
                vn++; unpj++;
             } while (vn < vne);
-            CppCore::usub64(*unpj, 0U, k, 0U, kl, kh);
-            if (kh >> 31) {
+            kl = UNJN - k;
+            if (UNJN < k) {
                qp[j] = ql - 1U;
                c = 0;
                CppCore::addcarry32x(unpjo, vno, unpjo, n, c);
