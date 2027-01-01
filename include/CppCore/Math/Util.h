@@ -3805,6 +3805,7 @@ namespace CppCore
             *rp = CppCore::umod128_64x(up, *vp, m);
             return;
          }
+         const uint32_t skip = (up[m-1] < vp[n-1]);
          const auto S((uint8_t)CppCore::lzcnt(vp[n-1]));
          if (S) {
             CppCore::shl64x(vp, rp, n, S);
@@ -3821,7 +3822,7 @@ namespace CppCore
          }
          const auto VNN1 = vno[n-1];
          const auto VNN2 = vno[n-2];
-         for (uint32_t j = m-n; j != UINT32_MAX; j--)
+         for (uint32_t j = m-n-skip; j != UINT32_MAX; j--)
          {
             auto* unpjo = &unp[j];
             auto* unpj = unpjo;
@@ -3913,6 +3914,7 @@ namespace CppCore
             *rp = CppCore::umod64_32x(up, *vp, m);
             return;
          }
+         const uint32_t skip = (up[m-1] < vp[n-1]);
          const auto S((uint8_t)CppCore::lzcnt(vp[n-1]));
          if (S) {
             CppCore::shl32x(vp, rp, n, S);
@@ -3929,7 +3931,7 @@ namespace CppCore
          }
          const auto VNN1 = vno[n-1];
          const auto VNN2 = vno[n-2];
-         for (uint32_t j = m-n; j != UINT32_MAX; j--)
+         for (uint32_t j = m-n-skip; j != UINT32_MAX; j--)
          {
             auto* unpjo = &unp[j];
             auto* unpj = unpjo;
