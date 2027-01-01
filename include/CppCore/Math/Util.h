@@ -3563,16 +3563,18 @@ namespace CppCore
                CppCore::addcarry64(rhat, VNN1, rhat, c);
             }
             k = 0ULL;
-            do {
-               CppCore::umul128(ql, *vn, pl, ph);
-               c = 0;
-               CppCore::addcarry64(pl, k, pl, c);
-               CppCore::addcarry64(ph, 0ULL, ph, c);
-               c = 0;
-               CppCore::subborrow64(*unpj, pl, *unpj, c);
-               CppCore::addcarry64(ph, 0ULL, k, c);
-               vn++; unpj++;
-            } while (vn < vne);
+            CPPCORE_UNROLL_IF(N >= 16, 4,
+               do {
+                  CppCore::umul128(ql, *vn, pl, ph);
+                  c = 0;
+                  CppCore::addcarry64(pl, k, pl, c);
+                  CppCore::addcarry64(ph, 0ULL, ph, c);
+                  c = 0;
+                  CppCore::subborrow64(*unpj, pl, *unpj, c);
+                  CppCore::addcarry64(ph, 0ULL, k, c);
+                  vn++; unpj++;
+               } while (vn < vne);
+            )
             CppCore::usub128(*unpj, 0ULL, k, 0ULL, kl, kh);
             if (kh >> 63) {
                qp[j] = ql - 1ULL;
