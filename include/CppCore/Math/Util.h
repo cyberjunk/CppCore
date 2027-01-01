@@ -3497,14 +3497,17 @@ namespace CppCore
          uint64_t* unp = (uint64_t*)mem;
          uint64_t* vn;
          uint32_t  n = N;
+         uint32_t  m = M;
          while (n != 0U && vp[n-1] == 0U)
             n--;
          if (n == 0U)
             return false;
+         while (m > n && up[m-1] == 0U)
+            m--;
          if (n == 1U) {
             uint64_t k;
             CppCore::clear(r);
-            CppCore::udivmod128_64x(up, vp[0], qp, k, M);
+            CppCore::udivmod128_64x(up, vp[0], qp, k, m);
             rp[0] = k;
             return true;
          }
@@ -3513,8 +3516,8 @@ namespace CppCore
             CppCore::clear(r);
             CppCore::shl64x(vp, rp, n, S);
             vn = rp;
-            unp[M] = up[M-1] >> (64U-S);
-            CppCore::shl64x(up, unp, M, S);
+            unp[m] = up[m-1] >> (64U-S);
+            CppCore::shl64x(up, unp, m, S);
          }
          else {
             vn = vp;
@@ -3523,7 +3526,7 @@ namespace CppCore
          }
          const auto VNN1 = vn[n-1];
          const auto VNN2 = vn[n-2];
-         for (uint32_t j = M-n; j != UINT32_MAX; j--)
+         for (uint32_t j = m-n; j != UINT32_MAX; j--)
          {
             auto* unpj = &unp[j];
             const auto UNJN  = unpj[n];
@@ -3586,14 +3589,17 @@ namespace CppCore
          uint32_t* unp = (uint32_t*)mem;
          uint32_t* vn;
          uint32_t  n = N;
+         uint32_t  m = M;
          while (n != 0U && vp[n-1] == 0U)
             n--;
          if (n == 0U)
             return false;
+         while (m > n && up[m-1] == 0U)
+            m--;
          if (n == 1U) {
             uint32_t k;
             CppCore::clear(r);
-            CppCore::udivmod64_32x(up, vp[0], qp, k, M);
+            CppCore::udivmod64_32x(up, vp[0], qp, k, m);
             rp[0] = k;
             return true;
          }
@@ -3602,8 +3608,8 @@ namespace CppCore
             CppCore::clear(r);
             CppCore::shl32x(vp, rp, n, S);
             vn = rp;
-            unp[M] = up[M-1] >> (32U-S);
-            CppCore::shl32x(up, unp, M, S);
+            unp[m] = up[m-1] >> (32U-S);
+            CppCore::shl32x(up, unp, m, S);
          }
          else {
             vn = vp;
@@ -3612,7 +3618,7 @@ namespace CppCore
          }
          const auto VNN1 = vn[n-1];
          const auto VNN2 = vn[n-2];
-         for (uint32_t j = M-n; j != UINT32_MAX; j--)
+         for (uint32_t j = m-n; j != UINT32_MAX; j--)
          {
             auto* unpj = &unp[j];
             const auto UNJN  = unpj[n];
