@@ -904,9 +904,17 @@ static_assert(sizeof(double) == 8U, "double not 8 bytes");
 
 // Loop Unrolling (#pragma unroll)
 #if defined(CPPCORE_COMPILER_CLANG)
-#define CPPCORE_UNROLL   _Pragma("unroll")
+#define CPPCORE_UNROLL _Pragma("unroll")
+#define CPPCORE_PRAGMA_IMPL(x) _Pragma(#x)
+#define CPPCORE_UNROLL_N(n) CPPCORE_PRAGMA_IMPL(unroll n)
+// Leave the optimizer unrestricted when the compile-time condition is false.
+#define CPPCORE_UNROLL_IF(condition, n, ...) \
+   if constexpr (condition) { CPPCORE_UNROLL_N(n) __VA_ARGS__ } \
+   else { __VA_ARGS__ }
 #else
 #define CPPCORE_UNROLL
+#define CPPCORE_UNROLL_N(n)
+#define CPPCORE_UNROLL_IF(condition, n, ...) __VA_ARGS__
 #endif
 
 // No Loop Unrolling (#pragma nounroll)
