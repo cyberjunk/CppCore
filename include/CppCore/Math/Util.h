@@ -3485,7 +3485,26 @@ namespace CppCore
       assert(&q != &u && &r != &v);
       CppCore::clear(q);
    #if defined(CPPCORE_CPU_64BIT)
-      if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0)
+      if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) == 8)
+      {
+         constexpr uint32_t N64 = sizeof(UINT1) / 8;
+         const uint64_t b = *(const uint64_t*)&v;
+         if (b == 0ULL)
+            return false;
+         CppCore::udivmod128_64x((const uint64_t*)&u, b, (uint64_t*)&q, *(uint64_t*)&r, N64);
+      }
+      else
+   #endif
+      if constexpr (sizeof(UINT1) % 4 == 0 && sizeof(UINT2) == 4)
+      {
+         constexpr uint32_t N32 = sizeof(UINT1) / 4;
+         const uint32_t b = *(const uint32_t*)&v;
+         if (b == 0U)
+            return false;
+         CppCore::udivmod64_32x((const uint32_t*)&u, b, (uint32_t*)&q, *(uint32_t*)&r, N32);
+      }
+   #if defined(CPPCORE_CPU_64BIT)
+      else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0)
       {
          // using 64-bit chunks
          constexpr uint32_t M = sizeof(UINT1) / 8;
@@ -3586,8 +3605,8 @@ namespace CppCore
          if (S) { CppCore::shr64x(unp, rp, n, S); }
          else   { CppCore::clone(r, *(UINT2*)&mem[0]); }
       }
-      else
    #endif
+      else
       {
          // using 32-bit chunks
          constexpr uint32_t M = sizeof(UINT1) / 4;
