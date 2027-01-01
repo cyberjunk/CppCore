@@ -3515,6 +3515,7 @@ namespace CppCore
             rp[0] = k;
             return true;
          }
+         const uint32_t skip = (up[m-1] < vp[n-1]);
          const auto S((uint8_t)CppCore::lzcnt(vp[n-1]));
          if (S) {
             CppCore::clear(r);
@@ -3530,7 +3531,7 @@ namespace CppCore
          }
          const auto VNN1 = vn[n-1];
          const auto VNN2 = vn[n-2];
-         for (uint32_t j = m-n; j != UINT32_MAX; j--)
+         for (uint32_t j = m-n-skip; j != UINT32_MAX; j--)
          {
             auto* unpj = &unp[j];
             const auto UNJN  = unpj[n];
@@ -3611,6 +3612,7 @@ namespace CppCore
             rp[0] = k;
             return true;
          }
+         const uint32_t skip = (up[m-1] < vp[n-1]);
          const auto S((uint8_t)CppCore::lzcnt(vp[n-1]));
          if (S) {
             CppCore::clear(r);
@@ -3626,7 +3628,7 @@ namespace CppCore
          }
          const auto VNN1 = vn[n-1];
          const auto VNN2 = vn[n-2];
-         for (uint32_t j = m-n; j != UINT32_MAX; j--)
+         for (uint32_t j = m-n-skip; j != UINT32_MAX; j--)
          {
             auto* unpj = &unp[j];
             const auto UNJN  = unpj[n];
