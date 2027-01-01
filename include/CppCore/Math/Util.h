@@ -3866,7 +3866,7 @@ namespace CppCore
          if constexpr (sizeof(UINT3) > 4)
             CppCore::clear(r);
          constexpr uint32_t N32 = sizeof(UINT1) / 4;
-         *(uint32_t*)&r = CppCore::umod64_32x((uint32_t*)&u, v, N32);
+         *(uint32_t*)&r = CppCore::umod64_32x((const uint32_t*)&u, *(const uint32_t*)&v, N32);
       }
    #if defined(CPPCORE_CPU_64BIT)
       else if constexpr (sizeof(UINT1) % 8 == 0 && sizeof(UINT2) % 8 == 0 && sizeof(UINT3) % 8 == 0)
