@@ -2309,6 +2309,26 @@ namespace CppCore
    }
 
    /// <summary>
+   /// Moller-Granlund 2-by-1 division. For normalized b, inv = floor((2^128-1)/b) - 2^64.
+   /// </summary>
+   INLINE static void udivmod128_64_preinv(uint64_t ah, uint64_t al, uint64_t b, uint64_t inv, uint64_t& q, uint64_t& r)
+   {
+      assert(ah < b && (b >> 63));
+      uint64_t lo, hi;
+      CppCore::umul128(ah, inv, lo, hi);
+      uint8_t c = 0;
+      CppCore::addcarry64(lo, al, lo, c);
+      CppCore::addcarry64(hi, ah+1, hi, c);
+      uint64_t rem = al - hi*b;
+      const bool over = rem > lo;
+      hi -= over;
+      rem += over ? b : 0ULL;
+      const bool under = rem >= b;
+      q = hi + under;
+      r = rem - (under ? b : 0ULL);
+   }
+
+   /// <summary>
    /// Division+Modulo (a/b=q,r) with a and q being multiple of 64-Bit and b and r exactly 64-Bit.
    /// </summary>
    INLINE static void udivmod128_64x(const uint64_t* a, uint64_t b, uint64_t* q, uint64_t& r, const uint32_t n64)
@@ -3822,6 +3842,11 @@ namespace CppCore
          }
          const auto VNN1 = vno[n-1];
          const auto VNN2 = vno[n-2];
+         uint64_t inv = 0ULL;
+         if (m-n > skip) {
+            uint64_t unused;
+            CppCore::udivmod128_64(~VNN1, UINT64_MAX, VNN1, inv, unused);
+         }
          for (uint32_t j = m-n-skip; j != UINT32_MAX; j--)
          {
             auto* unpjo = &unp[j];
@@ -3836,6 +3861,9 @@ namespace CppCore
             if (UNJN == VNN1) {
                ql = UINT64_MAX;
                CppCore::addcarry64(unpj[n-1], VNN1, rhat, c);
+            }
+            else if (inv) {
+               CppCore::udivmod128_64_preinv(UNJN, unpj[n-1], VNN1, inv, ql, rhat);
             }
             else {
                CppCore::udivmod128_64(UNJN, unpj[n-1], VNN1, ql, rhat);

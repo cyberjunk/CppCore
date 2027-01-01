@@ -1187,6 +1187,20 @@ namespace CppCore { namespace Test { namespace Math
          CppCore::udivmod128_64(0x80000000FFFFFFFEULL, 0x0000000000000000ULL, 0x80000000FFFFFFFFULL, q, r); if (q != 0xFFFFFFFFFFFFFFFEULL || r != 0x00000001FFFFFFFEULL) return false;
          CppCore::udivmod128_64(0xFFFFFFFFFFFFFFFEULL, 0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL, q, r); if (q != 0xFFFFFFFFFFFFFFFFULL || r != 0xFFFFFFFFFFFFFFFEULL) return false;
 
+         // Normalized divisors, both reciprocal corrections and a maximal quotient.
+         constexpr uint64_t H = 1ULL << 63;
+         const uint64_t cases[][3] = {
+            { 0, 0, H }, { H-1, UINT64_MAX, H }, { H, UINT64_MAX-1, H+2 },
+            { UINT64_MAX-1, UINT64_MAX, UINT64_MAX }, { H, 0, H+1 }
+         };
+         for (const auto& t : cases) {
+            uint64_t inv, unused, qi, ri;
+            CppCore::udivmod128_64(~t[2], UINT64_MAX, t[2], inv, unused);
+            CppCore::udivmod128_64_preinv(t[0], t[1], t[2], inv, qi, ri);
+            CppCore::udivmod128_64(t[0], t[1], t[2], q, r);
+            if (qi != q || ri != r) return false;
+         }
+
          // 2^128 / 3 propagates a remainder through both lower words.
          uint64_t a[3] = { 0, 0, 1 };
          uint64_t v[3];
