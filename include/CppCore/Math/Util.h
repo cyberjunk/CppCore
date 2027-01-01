@@ -3549,7 +3549,9 @@ namespace CppCore
             }
             while (c == 0) {
                CppCore::umul128(ql, VNN2, kl, kh);
-               if (((kh > rhat) | ((kh == rhat) & (kl > UNJN2))) == 0)
+               CppCore::subborrow64(UNJN2, kl, kl, c);
+               CppCore::subborrow64(rhat, kh, kh, c);
+               if (c == 0)
                   break;
                c = 0;
                ql--;
@@ -3644,7 +3646,9 @@ namespace CppCore
             }
             while (c == 0) {
                CppCore::umul64(ql, VNN2, kl, kh);
-               if (((kh > rhat) | ((kh == rhat) & (kl > UNJN2))) == 0)
+               CppCore::subborrow32(UNJN2, kl, kl, c);
+               CppCore::subborrow32(rhat, kh, kh, c);
+               if (c == 0)
                   break;
                c = 0;
                ql--;
