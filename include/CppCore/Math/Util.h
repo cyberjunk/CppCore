@@ -3557,11 +3557,8 @@ namespace CppCore
                ql--;
                CppCore::addcarry64(rhat, VNN1, rhat, c);
             }
-            CppCore::umul128(ql, *vn, pl, ph);
-            c = 0;
-            CppCore::subborrow64(*unpj, pl, *unpj, c);
-            CppCore::addcarry64(ph, 0ULL, k, c);
-            for (uint32_t i = 1; i < n; i++) {
+            k = 0ULL;
+            for (uint32_t i = 0; i < n; i++) {
                CppCore::umul128(ql, vn[i], pl, ph);
                c = 0;
                CppCore::addcarry64(pl, k, pl, c);
@@ -3658,11 +3655,8 @@ namespace CppCore
                ql--;
                CppCore::addcarry32(rhat, VNN1, rhat, c);
             }
-            CppCore::umul64(ql, *vn, pl, ph);
-            c = 0;
-            CppCore::subborrow32(*unpj, pl, *unpj, c);
-            CppCore::addcarry32(ph, 0U, k, c);
-            for (uint32_t i = 1; i < n; i++) {
+            k = 0U;
+            for (uint32_t i = 0; i < n; i++) {
                CppCore::umul64(ql, vn[i], pl, ph);
                c = 0;
                CppCore::addcarry32(pl, k, pl, c);
