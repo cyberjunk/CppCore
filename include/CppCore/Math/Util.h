@@ -3125,16 +3125,18 @@ namespace CppCore
             ta = ap[i];
             k = 0ULL;
             const size_t end = MIN(NA,NR-i);
-            for (size_t j = i+1; j < end; j++)
-            {
-               CppCore::umul128(ta, ap[j], tl, th);
-               c = 0;
-               CppCore::addcarry64(tl, rp[i+j], tl, c);
-               CppCore::addcarry64(th, 0ULL, th, c);
-               c = 0;
-               CppCore::addcarry64(tl, k, rp[i+j], c);
-               CppCore::addcarry64(th, 0ULL, k, c);
-            }
+            CPPCORE_UNROLL_IF(NA >= 16 && NR >= 32, 2,
+               for (size_t j = i+1; j < end; j++)
+               {
+                  CppCore::umul128(ta, ap[j], tl, th);
+                  c = 0;
+                  CppCore::addcarry64(tl, rp[i+j], tl, c);
+                  CppCore::addcarry64(th, 0ULL, th, c);
+                  c = 0;
+                  CppCore::addcarry64(tl, k, rp[i+j], c);
+                  CppCore::addcarry64(th, 0ULL, k, c);
+               }
+            )
             if (i+NA < NR)
                rp[i+NA] = k;
          }
